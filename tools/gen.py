@@ -1,8 +1,8 @@
 import json, os, random, re, sys
 sys.path.insert(0, os.path.dirname(__file__))
-from content import LESSONS
+from content import LESSONS, DICT
 
-OUT = sys.argv[1]  # e.g. /home/claude/lessons
+OUT = sys.argv[1] if len(sys.argv) > 1 else ''  # e.g. /home/claude/lessons
 
 # official pinyin lookup for review words
 E = {}
@@ -10,8 +10,18 @@ for l in open('/home/claude/hsk30repo/corpus/syllabus2025/syllabus2025_entries.t
     p = l.rstrip('\n').split('\t')
     if p[0] != 'index':
         E.setdefault(p[4], []).append((int(p[1]) if p[1].isdigit() else 9, p[5]))
+PY_FIX = {'要一个': 'yào yí gè', '一个': 'yí gè', '很好': 'hěn hǎo', '很长': 'hěn cháng', '不是': 'bú shì', '不去': 'bú qù', '三间': 'sān jiān', '说汉语': 'shuō Hànyǔ', '我会': 'wǒ huì', '我家': 'wǒ jiā', '她的': 'tā de', '男的': 'nán de', '女的': 'nǚ de', '这个': 'zhège', '去过': 'qùguo', '上边': 'shàngbian', '下边': 'xiàbian', '我们': 'wǒmen'}
 def py_of(w):
-    return sorted(E[w])[0][1]
+    if w in PY_FIX: return PY_FIX[w]
+    if w in E: return sorted(E[w])[0][1]
+    out, i = [], 0
+    while i < len(w):
+        for l in range(len(w) - i, 0, -1):
+            if w[i:i+l] in E:
+                out.append(sorted(E[w[i:i+l]])[0][1]); i += l; break
+        else:
+            raise KeyError(w)
+    return ' '.join(out)
 
 BASE_CSS = open('/home/claude/deck/project/deck.css', encoding='utf-8').read()
 EXTRA_CSS = """
@@ -38,6 +48,19 @@ EXTRA_CSS = """
 .dialog.big .say { font-size: 33px; }
 .dialog .para { font-size: 34px; line-height: 1.6; margin: 0; }
 .dialog.big .para { font-size: 36px; }
+/* 默写 */
+.dict { display: grid; grid-template-columns: 1.25fr 1fr; gap: 28px; }
+.dcol { background: #FDFCF8; border-radius: 24px; padding: 22px 30px; display: flex; flex-direction: column; gap: 10px; }
+.dcol .dh { font-size: 28px; font-weight: 700; color: #F7F5EE; background: #17698F; border-radius: 12px; padding: 6px 18px; margin: 0 0 4px; align-self: flex-start; }
+.dcol.pyc .dh { background: #9A3412; }
+.drow { display: flex; align-items: center; gap: 18px; min-height: 76px; border-bottom: 2px dashed #D9E2E8; }
+.drow:last-child { border-bottom: none; }
+.drow .n { font-size: 28px; font-weight: 700; color: #F7F5EE; background: #14304A; border-radius: 50%; width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; margin: 0; flex: none; }
+.drow .a { margin: 0; display: flex; align-items: baseline; gap: 16px; }
+.drow .a b { font-size: 46px; }
+.drow .a i { font-style: normal; font-size: 26px; color: #17698F; font-weight: 700; }
+.dcol.pyc .drow .a b { font-size: 38px; color: #9A3412; }
+.dcol.pyc .drow .a i { color: #3D4F63; font-size: 28px; }
 """
 
 def esc(s):
@@ -63,6 +86,17 @@ def section(sid, cls, body, notes):
     c = f' class="{cls}"' if cls else ''
     return f'<section id="{sid}"{c}>\n{body}\n<aside>{esc(notes)}</aside>\n</section>\n'
 
+def dict_slide(key, D):
+    hz = '\n'.join(f'<div class="drow"><p class="n">{k+1}</p><p class="a fragment"><b>{esc(w)}</b><i>{esc(py_of(w))}</i></p></div>' for k, w in enumerate(D['hz']))
+    py = '\n'.join(f'<div class="drow"><p class="n">{k+1}</p><p class="a fragment"><b>{esc(py_of(w))}</b><i>{esc(w)}</i></p></div>' for k, w in enumerate(D['py']))
+    words = '、'.join(D['hz']) + '；拼音：' + '、'.join(D['py'])
+    return ('dictation', section('dictation', 'alt',
+        f'<p class="eyebrow">默写 · {esc(D["from"])}</p>\n<h2>听写：老师说，你写在纸上</h2>\n'
+        f'<div class="dict">\n<div class="dcol"><p class="dh">写汉字</p>\n{hz}\n</div>\n<div class="dcol pyc"><p class="dh">写拼音（带声调）</p>\n{py}\n</div>\n</div>',
+        f'6 分钟。每个词你读两遍，她写在纸上（不看屏幕上的答案）。写完 10 个，让她把纸举到摄像头前，你再一个一个点击显示答案，她自己用红笔改。'
+        f'左边只用 HSK 1–2 要求会写的字，所以要写汉字；右边的字还不要求会写，只写拼音和声调。错的词放进今天的作业里。'
+        f'这次的词：{words}'))
+
 def build(L):
     words = {w: py for w, py, en, ru in L['words']}
     n = L['num']
@@ -85,6 +119,9 @@ def build(L):
         f'<p class="eyebrow">复习 · {esc(L["review_title"])}</p>\n<h2>还认识这些字吗？</h2>\n<div class="grid5">\n{cards}\n</div>\n'
         '<p class="goal">看汉字，说拼音和意思</p>',
         '4 分钟。随便指一个词，她看汉字读出来、说出意思，再点击显示拼音。读不出来的词记下来，这节课结束前再问一次。')))
+    # 3b 默写
+    if L['id'] in DICT:
+        S.append(dict_slide(L['id'], DICT[L['id']]))
     # 4-5 new words
     for i in range(2):
         chunk = L['words'][i*10:(i+1)*10]
@@ -179,7 +216,7 @@ def write_deck(L):
     idx = {"v": 5, "createdOnFiles": {"v": 1, "at": "2026-11-15T15:00:00Z"}, "lists": "css",
            "format": {"v": 1, "shared": ["project/deck.css"]},
            "title": f"第 {L['num']} 课 · {L['title']}", "cover": "cover", "order": [s for s, _ in S],
-           "sections": {"s1": {"description": "开场：热身和复习上节课", "start": "cover"},
+           "sections": {"s1": {"description": "开场：热身、复习和默写", "start": "cover"},
                         "s2": {"description": "生词：20 个 HSK2 官方词", "start": "new1"},
                         "s3": {"description": "语法：两个句型", "start": "gram1"},
                         "s4": {"description": "课文：拼音版和汉字版", "start": "text1"},
@@ -191,5 +228,6 @@ def write_deck(L):
     open(os.path.join(root, 'deck.json'), 'w', encoding='utf-8').write(json.dumps(idx, ensure_ascii=False))
     return [s for s, _ in S]
 
-for L in LESSONS:
-    print(L['id'], write_deck(L))
+if __name__ == '__main__':
+    for L in LESSONS:
+        print(L['id'], write_deck(L))

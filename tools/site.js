@@ -35,6 +35,8 @@ function progress(){
       c.querySelector("[data-c=days]").textContent=p.days;c.querySelector("[data-c=stars]").textContent=p.stars;
       c.querySelector("[data-c=go]").href=R+L.practice;
       c.querySelector("[data-c=on]").style.display="flex";c.querySelector("[data-c=off]").style.display="none";}}
+  document.querySelectorAll("[data-mock]").forEach(el=>{let h=null;try{h=(JSON.parse(localStorage.getItem(el.dataset.mock))||{}).hist;}catch(e){}
+    const r=h&&h.length?h[h.length-1]:null;el.textContent=r?tr("mockLast",{s:r.score}):tr("mockNone");if(el.classList.contains("chip"))el.className="chip "+(r?(r.score>=60?"done":"doing"):"");});
   const bp=document.getElementById("bnav-practice");if(bp){const L=last();if(L&&L.practice)bp.href=R+L.practice;}
 }
 let zh=null;function pv(){try{const v=speechSynthesis.getVoices();zh=v.find(x=>/^zh(-|_)?CN/i.test(x.lang))||v.find(x=>/^zh/i.test(x.lang))||null;}catch(e){}}

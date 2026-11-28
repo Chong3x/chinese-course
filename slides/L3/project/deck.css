@@ -112,3 +112,16 @@ table.vocab { width: 100%; border-collapse: collapse; font-size: 30px; }
 .dialog.big .say { font-size: 33px; }
 .dialog .para { font-size: 34px; line-height: 1.6; margin: 0; }
 .dialog.big .para { font-size: 36px; }
+/* 默写 */
+.dict { display: grid; grid-template-columns: 1.25fr 1fr; gap: 28px; }
+.dcol { background: #FDFCF8; border-radius: 24px; padding: 22px 30px; display: flex; flex-direction: column; gap: 10px; }
+.dcol .dh { font-size: 28px; font-weight: 700; color: #F7F5EE; background: #17698F; border-radius: 12px; padding: 6px 18px; margin: 0 0 4px; align-self: flex-start; }
+.dcol.pyc .dh { background: #9A3412; }
+.drow { display: flex; align-items: center; gap: 18px; min-height: 76px; border-bottom: 2px dashed #D9E2E8; }
+.drow:last-child { border-bottom: none; }
+.drow .n { font-size: 28px; font-weight: 700; color: #F7F5EE; background: #14304A; border-radius: 50%; width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; margin: 0; flex: none; }
+.drow .a { margin: 0; display: flex; align-items: baseline; gap: 16px; }
+.drow .a b { font-size: 46px; }
+.drow .a i { font-style: normal; font-size: 26px; color: #17698F; font-weight: 700; }
+.dcol.pyc .drow .a b { font-size: 38px; color: #9A3412; }
+.dcol.pyc .drow .a i { color: #3D4F63; font-size: 28px; }

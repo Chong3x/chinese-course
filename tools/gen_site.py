@@ -9,7 +9,9 @@ from site_map import LEVELS, lesson_nav
 OUT, PRACTICE, PDFS = sys.argv[1], sys.argv[2], sys.argv[3]
 ALL = {L['id']: L for L in [L1] + LESSONS}
 PDF_NAMES = {"L1": "第01课_介绍我的国家.pdf", "L2": "第02课_我怎么去学校.pdf", "L3": "第03课_我的爱好.pdf",
-             "L4": "第04课_我的好朋友.pdf", "L5": "第05课_在饭馆.pdf"}
+             "L4": "第04课_我的好朋友.pdf", "L5": "第05课_在饭馆.pdf",
+             "L6": "第06课_我的学校.pdf", "L7": "第07课_我的家.pdf", "L8": "第08课_请问怎么走.pdf", "L9": "第09课_生日快乐.pdf"}
+MOCKS = {"hsk2": [(4, "mock1", "mock-1.html", "hsk-mock-hsk2-mock1"), (8, "mock2", None, None)]}
 
 OFFICIAL = {}
 for line in open('/home/claude/hsk30repo/corpus/syllabus2025/syllabus2025_words.tsv', encoding='utf-8'):
@@ -114,6 +116,11 @@ def level_page(lv):
 <p class="small"><span data-i="topic_{lid}">{e(L['topic'])}</span> · {tx('nWords', n=len(L['words']))}</p></div>
 <span class="chip" data-prog="{lid}" data-n="{len(L['words'])}">{e(TX['stTodo']['zh'])}</span>
 <div class="acts"><a class="btn b-blue" href="{k:02d}.html" data-i="btnText">📖 学课文</a><a class="btn b-gold" href="{k:02d}-practice.html" data-i="btnPractice">🎯 练习</a></div></div>"""
+        for after, key, href, store in MOCKS.get(lv['id'], []):
+            if after == k:
+                act = (f'<a class="btn b-gold" href="{href}" data-i="mockGo">开始模拟考 →</a>' if href else f'<span class="chip soon" data-i="soon">即将推出</span>')
+                score = f'<span class="chip" data-mock="{store}">{e(TX["mockNone"]["zh"])}</span>' if store else ''
+                rows += f"""<div class="lrow" style="background:#14304A;color:#F7F5EE"><div class="no" style="background:#F2C14E;color:#14304A">📝</div><div class="tt"><p class="n" style="color:#F7F5EE">{tx(key)}</p><p class="small" style="color:#C9DCE8">{tx('mockDesc')}</p></div>{score}<div class="acts">{act}</div></div>"""
     n_open = len(lv['lessons'])
     if lv['id'] == 'hsk2':
         L1x = ALL['L1']
@@ -135,7 +142,10 @@ def level_page(lv):
 <div><div data-sum="{ids}" data-n="{nwords}" data-kind="m" data-key="m" style="display:flex;justify-content:space-between;font-size:14px">{tx('wMast')}<b>0 / {nwords}</b></div><div class="bar" style="margin-top:6px"><i data-fill="m" style="width:0;background:var(--green)"></i></div></div>
 <div><div data-sum="{ids}" data-n="{nwrite}" data-kind="w" data-key="w" style="display:flex;justify-content:space-between;font-size:14px">{tx('wWrite')}<b>0 / {nwrite}</b></div><div class="bar" style="margin-top:6px"><i data-fill="w" style="width:0;background:var(--green)"></i></div></div></div>
 <div class="box">{tx('coverH','p','k')}{tx('coverP','p','small', a=cov, b=lv['new'], lv=lv['n'])}<div class="bar"><i style="width:{round(cov/lv['new']*100)}%;background:{lv['color']}"></i></div></div>"""
-    if n_open: side += f"""<div class="box dark" id="mock">{tx('mockH','p','k')}<p class="fun" style="margin:0;font-size:24px">{tx('mock1')}</p>{tx('mockSoon','p')}</div>"""
+    if lv['id'] in MOCKS:
+        ms = ''.join((f'<a href="{h}" style="color:#F2C14E;font-weight:700;text-decoration:none">{tx(k2)} →</a><span data-mock="{st}" style="font-size:13px;color:#C9DCE8">{e(TX["mockNone"]["zh"])}</span>' if h else f'<span style="color:#C9DCE8">{tx(k2)} · {tx("soon")}</span>') for _, k2, h, st in MOCKS[lv['id']])
+        side += f"""<div class="box dark" id="mock">{tx('mockH','p','k')}{tx('mockDesc','p','small')}<div style="display:flex;flex-direction:column;gap:6px">{ms}</div></div>"""
+    elif n_open: side += f"""<div class="box dark" id="mock">{tx('mockH','p','k')}<p class="fun" style="margin:0;font-size:24px">{tx('mock1')}</p>{tx('mockSoon','p')}</div>"""
     if n_open:
         side += f'<div class="box">{tx("topicsH","p","k")}<div class="tags">{topics}</div></div>'
     wkey = 'statWrite12' if lv['write_note'] else 'statWrite'

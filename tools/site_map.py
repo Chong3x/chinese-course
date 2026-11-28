@@ -1,7 +1,7 @@
 # 网站结构：等级、每课在网站上的位置
 LEVELS = [
  {"id": "hsk1", "n": 1, "color": "#2E7D4F", "stage": "el", "new": 300, "total": 300, "write": "100", "write_note": "1–2", "exam": "LR", "plan": 15, "lessons": []},
- {"id": "hsk2", "n": 2, "color": "#17698F", "stage": "el", "new": 197, "total": 500, "write": "100", "write_note": "1–2", "exam": "LR", "plan": 10, "lessons": ["L2", "L3", "L4", "L5"]},
+ {"id": "hsk2", "n": 2, "color": "#17698F", "stage": "el", "new": 197, "total": 500, "write": "100", "write_note": "1–2", "exam": "LRW", "plan": 10, "lessons": ["L2", "L3", "L4", "L5", "L6", "L7", "L8", "L9"]},
  {"id": "hsk3", "n": 3, "color": "#6B4FA0", "stage": "el", "new": 491, "total": 1000, "write": "250", "write_note": "", "exam": "F", "plan": 25, "lessons": []},
  {"id": "hsk4", "n": 4, "color": "#9A3412", "stage": "mid", "new": 990, "total": 2000, "write": "400", "write_note": "", "exam": "F", "plan": 50, "lessons": []},
  {"id": "hsk5", "n": 5, "color": "#7A5C00", "stage": "mid", "new": 1579, "total": 3600, "write": "550", "write_note": "", "exam": "F", "plan": 80, "lessons": []},

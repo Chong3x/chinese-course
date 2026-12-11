@@ -121,3 +121,30 @@ for gi, (groups, part) in enumerate(((GROUPS[:2], '上（1–18）'), (GROUPS[2:
         open(f, 'w', encoding='utf-8').write(words_poster(test, groups, part)); jobs.append(f)
 json.dump(jobs, open(os.path.join(OUT, 'jobs.json'), 'w', encoding='utf-8'), ensure_ascii=False)
 print(len(jobs))
+
+# ---- 每课词单 ----
+def vocab_poster(L, test):
+    rows = ''
+    for k, (w, py, en, ru) in enumerate(L['words'], 1):
+        if test:
+            rows += f'<div class="wrow"><p class="w"><span class="no">{k}</span>{e(w)}</p><div class="blank"></div><div class="blank"></div></div>'
+        else:
+            rows += f'<div class="wrow"><p class="w"><span class="no">{k}</span>{e(w)}</p><p class="p">{e(py)}</p><p class="m">{e(en)}<br>{e(ru)}</p></div>'
+    tag = ('<span class="tagline t-hz">自测版 · 写出拼音和意思</span>' if test else '<span class="tagline t-py">学习版 · 看字、读拼音、记意思</span>')
+    tip = ('先用学习版学，再拿这一张考自己：写出拼音和意思，拍照发给老师。写错的词，明天再考一次。' if test else
+           '每天花 5 分钟：先遮住拼音和意思，看汉字自己读出来，再对一对。')
+    extra = '<style>.wrow .w{display:flex;align-items:center;gap:14px}.no{font-size:22px;font-weight:700;color:#8A97A3;width:34px;text-align:right}.vocab .wrow{grid-template-columns:260px 250px 1fr}.vocab.test .wrow{grid-template-columns:260px 1fr 1fr}</style>'
+    return page(f'''{extra}<div class="top"><p class="k">{e(label(L))} · 生词表 · {len(L['words'])} 个词</p><h1>{e(L['title'])}</h1>{tag}</div>
+<div style="height:36px"></div><div class="vocab{' test' if test else ''}"><div class="grp">{rows}</div></div>
+<div class="foot"><p class="h">每天打卡 ✅</p><div class="boxes">{''.join(f'<span class="box"><i></i>{d}</span>' for d in ['周一','周二','周三','周四','周五','周六','周日'])}</div>
+<p>{e(tip)}</p></div><p class="sig">我的中文课 · HSK 4 加油！</p>''')
+
+vjobs = []
+for L in [L1] + LESSONS[:7]:
+    nav = lesson_nav(L['id'], L['title'])
+    base = '00_水平测试课' if nav['level'] == 'start' else f"HSK2_{nav['no']:02d}"
+    name = f"{base}_{L['title'].replace('，', '').replace('？', '').replace('！', '')}"
+    for test, tag in ((False, '词单_学习版'), (True, '词单_自测版')):
+        f = os.path.join(OUT, f'{name}_{tag}.html')
+        open(f, 'w', encoding='utf-8').write(vocab_poster(L, test)); vjobs.append(f)
+json.dump(vjobs, open(os.path.join(OUT, 'vjobs.json'), 'w', encoding='utf-8'), ensure_ascii=False)

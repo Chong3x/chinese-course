@@ -11,6 +11,7 @@ ALL = {L['id']: L for L in [L1] + LESSONS}
 PDF_NAMES = {"L1": "第01课_介绍我的国家.pdf", "L2": "第02课_我怎么去学校.pdf", "L3": "第03课_我的爱好.pdf",
              "L4": "第04课_我的好朋友.pdf", "L5": "第05课_在饭馆.pdf",
              "L6": "第06课_我的学校.pdf", "L7": "第07课_我的家.pdf", "L8": "第08课_请问怎么走.pdf", "L9": "第09课_生日快乐.pdf"}
+EXTRAS = {"hsk2": [(6, "R1", "review-1.html", 40)]}
 MOCKS = {"hsk2": [(4, "mock1", "mock-1.html", "hsk-mock-hsk2-mock1"), (8, "mock2", None, None)]}
 
 OFFICIAL = {}
@@ -116,6 +117,11 @@ def level_page(lv):
 <p class="small"><span data-i="topic_{lid}">{e(L['topic'])}</span> · {tx('nWords', n=len(L['words']))}</p></div>
 <span class="chip" data-prog="{lid}" data-n="{len(L['words'])}">{e(TX['stTodo']['zh'])}</span>
 <div class="acts"><a class="btn b-blue" href="{k:02d}.html" data-i="btnText">📖 学课文</a><a class="btn b-gold" href="{k:02d}-practice.html" data-i="btnPractice">🎯 练习</a></div></div>"""
+        for after, rid, href, nw in EXTRAS.get(lv['id'], []):
+            if after == k:
+                rows += f"""<div class="lrow" style="background:#E3F0F6"><div class="no" style="background:#17698F;color:#F7F5EE">🔁</div><div class="tt"><p class="n">{e(TITLES[rid]['zh'])}</p><div class="sub-tr" data-tr="title_{rid}" style="color:var(--soft);margin:0;font-size:14px"></div><p class="small">{tx('reviewDesc')}</p></div>
+<span class="chip" data-prog="{rid}" data-n="{nw}">{e(TX['stTodo']['zh'])}</span>
+<div class="acts"><a class="btn b-gold" href="{href}" data-i="reviewGo">🔁 练习</a></div></div>"""
         for after, key, href, store in MOCKS.get(lv['id'], []):
             if after == k:
                 act = (f'<a class="btn b-gold" href="{href}" data-i="mockGo">开始模拟考 →</a>' if href else f'<span class="chip soon" data-i="soon">即将推出</span>')
@@ -231,6 +237,9 @@ def main():
             open(os.path.join(d, f'{k:02d}.html'), 'w', encoding='utf-8').write(
                 lesson_page(L, prev, nxt, 1, crumb, f'{k:02d}-practice.html', f'../pdf/{PDF_NAMES[lid]}'))
             open(os.path.join(d, f'{k:02d}-practice.html'), 'w', encoding='utf-8').write(practice_page(lid, 1, f'{k:02d}.html'))
+    for lvid, ex in EXTRAS.items():
+        for _, rid, href, _ in ex:
+            open(os.path.join(OUT, lvid, href), 'w', encoding='utf-8').write(practice_page(rid, 1, 'index.html').replace('← 回到课文', '← 回到 HSK 2').replace('data-i="backLesson"', ''))
     for lid in ALL:
         nav = lesson_nav(lid, '')
         open(os.path.join(OUT, 'lessons', f'{lid}.html'), 'w').write(redirect('../' + nav['lesson']))

@@ -166,7 +166,7 @@ const ICON = {cards:'🃏',listen:'👂',recog:'👀',read:'📖',write:'✍️'
 function mt(k){ return t('m_'+k); }
 function home(){
   const n=nMastered(), tot=L.words.length, p=Math.round(n/tot*100);
-  const d=new Date().getDay(); const pl=PLANS[d]; const lg=S.log[today()]||{};
+  const d=new Date().getDay(); const pl=(L.plans&&L.plans[d])||PLANS[d]; const lg=S.log[today()]||{};
   const k=t('wd')[d];
   const ptitle = pl[0]==='pX' ? pl[1].map(mt).join(' + ') : t(pl[0]+'t');
   const pdesc = pl[0]==='pX' ? t('pXd') : t(pl[0]+'d');

@@ -7,11 +7,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_posters as P
 from texts_py import toks, LESSONS
 
-L = LESSONS[7]
-assert L['id'] == 'L9'
+LID = os.environ.get('LID', 'L9')
+L = next(x for x in LESSONS if x['id'] == LID)
+from site_map import lesson_nav
+_nav = lesson_nav(L['id'], L['title'])
 os.makedirs(OUT, exist_ok=True)
 e = P.e
-name = 'HSK2_08_生日快乐'
+name = f"HSK2_{_nav['no']:02d}_{L['title'].replace('，', '').replace('？', '').replace('！', '')}"
 jobs = []
 
 def save(fn, html):

@@ -10,9 +10,9 @@ OUT, PRACTICE, PDFS = sys.argv[1], sys.argv[2], sys.argv[3]
 ALL = {L['id']: L for L in [L1] + LESSONS}
 PDF_NAMES = {"L1": "第01课_介绍我的国家.pdf", "L2": "第02课_我怎么去学校.pdf", "L3": "第03课_我的爱好.pdf",
              "L4": "第04课_我的好朋友.pdf", "L5": "第05课_在饭馆.pdf",
-             "L6": "第06课_我的学校.pdf", "L7": "第07课_我的家.pdf", "L8": "第08课_请问怎么走.pdf", "L9": "第09课_生日快乐.pdf"}
+             "L6": "第06课_我的学校.pdf", "L7": "第07课_我的家.pdf", "L8": "第08课_请问怎么走.pdf", "L9": "第09课_生日快乐.pdf", "L10": "第10课_天气和旅游.pdf"}
 EXTRAS = {"hsk2": [(6, "R1", "review-1.html", 40)]}
-MOCKS = {"hsk2": [(4, "mock1", "mock-1.html", "hsk-mock-hsk2-mock1"), (8, "mock2", None, None)]}
+MOCKS = {"hsk2": [(4, "mock1", "mock-1.html", "hsk-mock-hsk2-mock1"), (9, "mock2", None, None)]}
 
 OFFICIAL = {}
 for line in open('/home/claude/hsk30repo/corpus/syllabus2025/syllabus2025_words.tsv', encoding='utf-8'):

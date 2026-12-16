@@ -104,8 +104,8 @@ def build(L):
     # 1 cover
     S.append(('cover', section('cover', 'dark',
         f'<p class="eyebrow">第 {n} 课 · {esc(L["date"])}</p>\n<h1>{esc(L["title"])}</h1>\n'
-        f'<p class="lead">话题：{esc(L["topic"])}</p>\n<p class="hello">今天学 20 个新词，认识它们的汉字！</p>',
-        f'开场 1 分钟。本课 20 个生词全部来自 2025 年官方 HSK 考试大纲二级词表，话题“{L["topic"]}”。'
+        f'<p class="lead">话题：{esc(L["topic"])}</p>\n<p class="hello">今天学 {len(L['words'])} 个新词，认识它们的汉字！</p>',
+        f'开场 1 分钟。本课 {len(L['words'])} 个生词全部来自 2025 年官方 HSK 考试大纲二级词表，话题“{L["topic"]}”。'
         '她的弱项是认汉字：今天每个环节都先看汉字、后看拼音，拼音一律点击才出现。')))
     # 2 warm
     qs = '\n'.join(f'<p class="q fragment">{esc(q)}</p>' for q in L['warm'])
@@ -123,14 +123,15 @@ def build(L):
     if L['id'] in DICT:
         S.append(dict_slide(L['id'], DICT[L['id']]))
     # 4-5 new words
-    for i in range(2):
+    NS = (len(L['words']) + 9) // 10
+    for i in range(NS):
         chunk = L['words'][i*10:(i+1)*10]
         cards = '\n'.join(
             f'<div class="vcard"><p class="zh">{esc(w)}</p><p class="py">{esc(py)}</p><p class="en">{esc(en)}</p><p class="ru">{esc(ru)}</p></div>'
             for w, py, en, ru in chunk)
         sid = f'new{i+1}'
         S.append((sid, section(sid, '',
-            f'<p class="eyebrow">生词 {i*10+1}–{i*10+10}</p>\n<h2>生词（{"一二"[i]}）</h2>\n<div class="grid5">\n{cards}\n</div>',
+            f'<p class="eyebrow">生词 {i*10+1}–{i*10+len(chunk)}</p>\n<h2>生词（{"一二三四"[i]}）</h2>\n<div class="grid5">\n{cards}\n</div>',
             '5 分钟。每个词：你读两遍，她跟读两遍，再用这个词说一句话。'
             '读完这一页，用手遮住拼音（或者让她闭眼睛再睁开），指着汉字让她再读一遍。俄文释义请你课前核对。')))
     # 6-7 grammar
@@ -164,13 +165,13 @@ def build(L):
     rnd = random.Random(L['id'])
     mixed = L['words'][:]
     rnd.shuffle(mixed)
-    for i in range(2):
+    for i in range(NS):
         chunk = mixed[i*10:(i+1)*10]
         cards = '\n'.join(f'<div class="wcard"><p class="zh">{esc(w)}</p><p class="mean fragment">{esc(py)} · {esc(en)}</p></div>' for w, py, en, ru in chunk)
         sid = f'rec{i+1}'
         S.append((sid, section(sid, '',
-            f'<p class="eyebrow">游戏 1 · 闪电认字（{"上下"[i]}）</p>\n<h2>看汉字，3 秒说出拼音和意思</h2>\n<div class="grid5">\n{cards}\n</div>\n'
-            '<p class="goal">过关：10 个词都在 3 秒内说对</p>',
+            f'<p class="eyebrow">游戏 1 · 闪电认字（{("上下" if NS == 2 else "上中下")[i]}）</p>\n<h2>看汉字，3 秒说出拼音和意思</h2>\n<div class="grid5">\n{cards}\n</div>\n'
+            f'<p class="goal">过关：{len(chunk)} 个词都在 3 秒内说对</p>',
             '4 分钟。词的顺序已经打乱。玩法一：你指一个，她 3 秒内读出来，再点击显示答案。'
             '玩法二（听音找字）：你说一个词，她说出它在第几个。答错的词这一关最后再来一次。')))
     # 12 fill
@@ -217,7 +218,7 @@ def write_deck(L):
            "format": {"v": 1, "shared": ["project/deck.css"]},
            "title": f"第 {L['num']} 课 · {L['title']}", "cover": "cover", "order": [s for s, _ in S],
            "sections": {"s1": {"description": "开场：热身、复习和默写", "start": "cover"},
-                        "s2": {"description": "生词：20 个 HSK2 官方词", "start": "new1"},
+                        "s2": {"description": f"生词：{len(L['words'])} 个 HSK2 官方词", "start": "new1"},
                         "s3": {"description": "语法：两个句型", "start": "gram1"},
                         "s4": {"description": "课文：拼音版和汉字版", "start": "text1"},
                         "s5": {"description": "练习游戏：认字、填空、排词、改错", "start": "rec1"},

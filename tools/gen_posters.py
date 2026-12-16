@@ -29,7 +29,7 @@ h1{font-family:'ZCOOL KuaiLe','Noto Sans SC',sans-serif;font-weight:400;font-siz
 .spk.b{background:#9A3412}
 .say{font-size:44px;line-height:1.55;margin:0;flex:1}
 .py .say{line-height:2.25}
-ruby{ruby-position:over} rt{font-size:21px;color:#17698F;font-weight:400;letter-spacing:0}
+ruby{ruby-position:over}.rb{display:inline-block;margin:0 2px} rt{font-size:21px;color:#17698F;font-weight:400;letter-spacing:0}
 .nw{color:#17698F;font-weight:700}
 .py .nw{color:#14304A;background:linear-gradient(transparent 62%,#FBE3A0 62%)}
 .hz .nw{background:linear-gradient(transparent 62%,#CFE6F1 62%);color:#14304A}
@@ -58,8 +58,10 @@ def ruby_line(text, words, with_py):
     out = []
     for w, p in toks(text):
         cls = ' class="nw"' if w in words else ''
+        if with_py and not p and w in '，。！？、：；”' and out and out[-1].endswith('</ruby></span>'):
+            out[-1] = out[-1][:-7] + e(w) + '</span>'; continue
         if p and with_py:
-            out.append(f'<ruby{cls}>{e(w)}<rt>{e(p)}</rt></ruby>')
+            out.append(f'<span class="rb"><ruby{cls}>{e(w)}<rt>{e(p)}</rt></ruby></span>')
         elif cls:
             out.append(f'<span{cls}>{e(w)}</span>')
         else:

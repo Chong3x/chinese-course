@@ -44,17 +44,16 @@ def script_notes():
 def build():
     S = []
     S.append(('cover', section('cover', 'dark',
-        '<p class="eyebrow">模拟考试 1 · 11 月 30 日（周一）</p>\n<h1>HSK 2 模拟考试</h1>\n'
+        '<p class="eyebrow">模拟考试 1</p>\n<h1>HSK 2 模拟考试</h1>\n'
         '<p class="lead">复习第 1–4 课 · 新版 HSK 二级题型</p>\n<p class="hello">今天看看你学得怎么样！</p>',
-        '开场 1 分钟。告诉她今天不学新课：先默写，然后做一套模拟考，最后一起看错题。'
+        '开场 1 分钟。告诉她今天不学新课：先做一套模拟考，再一起看错题。'
         '轻松一点说：这不是真的考试，是看看哪里还要多练。')))
-    items = [('默写', '听写 10 个词', '6 分钟'), ('看一看', '新版 HSK 二级考什么', '3 分钟'),
+    items = [('看一看', '新版 HSK 二级考什么', '3 分钟'),
              ('考试', '模拟考 42 题', '35 分钟'), ('讲评', '一起看错题', '12 分钟'), ('作业', '下节课：我的学校', '2 分钟')]
     rows = '\n'.join(f'<div class="it"><p class="t">{i+1}</p><p class="w">{esc(a)} · {esc(b)}</p><p class="d">{esc(c)}</p></div>' for i, (a, b, c) in enumerate(items))
     S.append(('plan', section('plan', 'alt',
         f'<p class="eyebrow">今天的安排</p>\n<h2>今天做什么？</h2>\n<div class="agenda">\n{rows}\n</div>',
         '30 秒。时间只是参考：考试如果做得慢，讲评可以少一点，下节课开头再讲。')))
-    S.append(dict_slide('M1', DICT['M1']))
     fmt = [('听力', '一', '听句子，选图片', '5', '5'), ('', '二', '听对话，选图片', '10', '5'), ('', '三', '听对话，选答案', '10', '5'),
            ('阅读', '一', '读句子，选图片', '5', '5'), ('', '二', '选词填空', '5', '5'), ('', '三', '问句和回答配对', '10', '5'), ('', '四', '读短文，选答案', '5', '3'),
            ('书写', '一', '选部件，组成汉字', '5', '4'), ('', '二', '看拼音，写汉字', '5', '5')]
@@ -64,7 +63,7 @@ def build():
         f'<table class="fmt"><tr><th>部分</th><th></th><th>题型</th><th>真考</th><th>今天</th></tr>\n{trs}\n'
         '<tr class="tot"><td>一共</td><td></td><td>真考约 60 分钟 · 今天约 35 分钟</td><td class="num">60</td><td class="num">42</td></tr></table>',
         '3 分钟。按汉考国际 2025 年 12 月发布的《新版 HSK（1–6 级）考试结构与样题示例》：二级听力 25 题、阅读 25 题、书写 10 题，约 60 分钟。'
-        '和旧版不一样：新版二级开始有书写（选部件、看拼音写汉字），所以我们每节课都要默写。今天是半套卷，题型和真考一样。'
+        '和旧版不一样：新版二级开始有书写（选部件、看拼音写汉字），所以平时要多练写字。今天是半套卷，题型和真考一样。'
         '试卷上还有拼音，但三级开始就没有了，所以现在就要练认字。')))
     rules = ['① 打开网址，选“中文”或你喜欢的语言', '② 戴耳机：听力每题读两遍，最多播放 2 次', '③ 不查词典，不问老师，摄像头开着',
              '④ 不会的题也选一个，最后点“交卷”', '⑤ 书写题在方框里用鼠标或手指写', '⑥ 交卷后点“复制报告”，发到 Meet 聊天框']
@@ -93,7 +92,7 @@ def build():
           ('预习', '打开网站第 5 课“我的学校”，先听一听 20 个新词。')]
     cards = '\n'.join(f'<div class="hwcard"><p class="tag">{esc(t)}</p><p class="body">{esc(b)}</p></div>' for t, b in hw)
     S.append(('homework', section('homework', 'gold',
-        f'<p class="eyebrow">作业</p>\n<h2>这周的作业</h2>\n<div class="hw">\n{cards}\n</div>\n<p class="lead">下节课：第 5 课 我的学校（12 月 2 日 周三）</p>',
+        f'<p class="eyebrow">作业</p>\n<h2>这周的作业</h2>\n<div class="hw">\n{cards}\n</div>\n<p class="lead">下节课：第 5 课 我的学校</p>',
         '1 分钟。表扬她做得好的部分。模拟考的分数会保存在她的设备上，网站上“HSK 2”页也能看到。')))
     return S
 
@@ -107,7 +106,7 @@ def write():
     idx = {"v": 5, "createdOnFiles": {"v": 1, "at": "2026-11-28T08:00:00Z"}, "lists": "css",
            "format": {"v": 1, "shared": ["project/deck.css"]},
            "title": "模拟考试 1 · HSK 2 第 1–4 课", "cover": "cover", "order": [s for s, _ in S],
-           "sections": {"s1": {"description": "开场和默写", "start": "cover"},
+           "sections": {"s1": {"description": "开场", "start": "cover"},
                         "s2": {"description": "考试说明和模拟考", "start": "format"},
                         "s3": {"description": "讲评和作业", "start": "review1"}},
            "faces": {"noto-sans-sc": {"family": "Noto Sans SC", "href": "https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700&display=swap"},

@@ -106,7 +106,7 @@ def build(L):
     S = []  # (id, html)
     # 1 cover
     S.append(('cover', section('cover', 'dark',
-        f'<p class="eyebrow">第 {n} 课 · {esc(L["date"])}</p>\n<h1>{esc(L["title"])}</h1>\n'
+        f'<p class="eyebrow">第 {n} 课</p>\n<h1>{esc(L["title"])}</h1>\n'
         f'<p class="lead">话题：{esc(L["topic"])}</p>\n<p class="hello">今天学 {len(L['words'])} 个新词，认识它们的汉字！</p>',
         f'开场 1 分钟。本课 {len(L['words'])} 个生词全部来自 2025 年官方 HSK 考试大纲二级词表，话题“{L["topic"]}”。'
         '她的弱项是认汉字：今天每个环节都先看汉字、后看拼音，拼音一律点击才出现。')))
@@ -123,8 +123,7 @@ def build(L):
         '<p class="goal">看汉字，说拼音和意思</p>',
         '4 分钟。随便指一个词，她看汉字读出来、说出意思，再点击显示拼音。读不出来的词记下来，这节课结束前再问一次。')))
     # 3b 默写
-    if L['id'] in DICT:
-        S.append(dict_slide(L['id'], DICT[L['id']]))
+    # 默写页已按老师要求去掉
     # 4-5 new words
     NS = (len(L['words']) + 9) // 10
     for i in range(NS):
@@ -236,7 +235,7 @@ def build(L):
     tags = ['写一写', '读一读', '认一认']
     cards = '\n'.join(f'<div class="hwcard"><p class="tag">{t}</p><p class="body">{esc(b)}</p></div>' for t, b in zip(tags, L['hw']))
     S.append(('homework', section('homework', 'gold',
-        f'<p class="eyebrow">作业 · 三选一</p>\n<h2>今天的作业</h2>\n<div class="hw">\n{cards}\n</div>\n<p class="lead">{esc(L["next"])}</p>',
+        f'<p class="eyebrow">作业 · 三选一</p>\n<h2>今天的作业</h2>\n<div class="hw">\n{cards}\n</div>\n<p class="lead">{esc(re.sub(r'（[^）]*月[^）]*日[^）]*）', '', L["next"]))}</p>',
         '1 分钟。作业量要小。“认一认”最适合她：每天花 5 分钟看汉字说拼音，两周后认字会明显进步。'
         '下课前回到“复习”和“闪电认字”里答错的词，再问一遍。')))
     return S
@@ -251,7 +250,7 @@ def write_deck(L):
     idx = {"v": 5, "createdOnFiles": {"v": 1, "at": "2026-11-15T15:00:00Z"}, "lists": "css",
            "format": {"v": 1, "shared": ["project/deck.css"]},
            "title": f"第 {L['num']} 课 · {L['title']}", "cover": "cover", "order": [s for s, _ in S],
-           "sections": {"s1": {"description": "开场：热身、复习和默写", "start": "cover"},
+           "sections": {"s1": {"description": "开场：热身和复习", "start": "cover"},
                         "s2": {"description": f"生词：{len(L['words'])} 个 HSK2 官方词 + 造词", "start": "new1"},
                         "s3": {"description": "语法：两个句型", "start": "gram1"},
                         "s4": {"description": "课文：拼音版和汉字版", "start": "text1"},

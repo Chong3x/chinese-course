@@ -209,9 +209,9 @@ function pickWords(n){
 
 // 1 记新词
 function cards(){
-  let q=pickWords(10), i=0, good=0, total=q.length;
+  let q=pickWords(L.words.length), i=0, good=0, total=q.length;
   function show(flip){
-    if(!q.length){ return finish('cards', ['cards',good,total], good>=8?3:good>=5?2:1); }
+    if(!q.length){ return finish('cards', ['cards',good,total], good>=total*0.8?3:good>=total*0.5?2:1); }
     const w=W[q[0]];
     app.innerHTML = header(mt('cards'), L.sub) + `<div class="panel"><div class="prog">${t('cardsLeft',{n:q.length})}</div>
       <div class="big">${esc(w.w)}</div>

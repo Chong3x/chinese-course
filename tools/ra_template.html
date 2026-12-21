@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700&family=ZCOOL+KuaiLe&display=swap">
+__CSS__
+<style>
+.scope{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}
+.scope button{border:2px solid var(--line);background:#fff;border-radius:10px;padding:7px 10px;font-size:14px;font-weight:700;color:var(--ink)}
+.scope button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px;margin-top:10px}
+.wg{border:2px solid var(--line);background:#fff;border-radius:12px;padding:8px 4px;font-size:20px;font-weight:700;color:var(--ink);position:relative}
+.wg.pass{background:#E3F3E8;border-color:var(--green)}
+.wg.weak{border-color:var(--red)}
+.wg .d{position:absolute;top:3px;right:6px;font-size:11px;color:var(--soft);font-weight:400}
+.bh{font-size:15px;font-weight:700;color:var(--blue);margin:18px 0 0;text-align:left}
+.dots{display:flex;gap:4px;justify-content:center;margin-top:6px}
+.dots i{width:12px;height:12px;border-radius:50%;background:var(--line);display:block}
+.dots i.on{background:var(--green)}
+.kk{font-size:13px;color:var(--soft);margin-top:2px}
+.huge{font-size:120px;font-weight:700;line-height:1.15;margin:10px 0}
+@media (max-width:480px){.huge{font-size:92px}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+const D = __DATA__;
+const KEY = 'hsk-review-all-v1';
+const app = document.getElementById('app');
+const W = Object.fromEntries(D.words.map(x=>[x.w,x]));
+let S = {w:{}, log:{}, scope:'all'};
+try{ const o=JSON.parse(localStorage.getItem(KEY)||'null'); if(o&&o.w) S=Object.assign(S,o); }catch(e){}
+D.words.forEach(x=>{ if(!S.w[x.w]) S.w[x.w]={st:0, ok:0, bad:0, pass:false, weak:!!x.weak, n:0}; });
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+function today(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function lg(){ const t=today(); if(!S.log[t]) S.log[t]={n:0, ok:0}; return S.log[t]; }
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function need(w){ return S.w[w].weak ? 4 : 3; }
+function inScope(x){ return S.scope==='all' || (S.scope==='weak' ? S.w[x.w].weak : x.b===S.scope); }
+function scopeWords(){ return D.words.filter(inScope); }
+// 声音
+let zhVoice=null;
+function pickVoice(){ try{ const vs=speechSynthesis.getVoices(); zhVoice=vs.find(v=>/^zh(-|_)?CN/i.test(v.lang))||vs.find(v=>/^zh/i.test(v.lang))||null; }catch(e){} }
+try{ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; }catch(e){}
+function speak(t){ try{ if(!zhVoice) return; speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t.replace(/[…A-Z ，—]/g,'')); u.voice=zhVoice; u.lang=zhVoice.lang; u.rate=.85; speechSynthesis.speak(u); }catch(e){} }
+
+function header(sub, back=true){
+  return `<header class="top"><div><div class="t1">${esc(sub)}</div><h1 class="fun">${esc(D.title)}</h1></div>${back?`<div class="hright"><button class="back" onclick="home()">← 返回</button></div>`:''}</header>`;
+}
+function home(){
+  const sw=scopeWords(), np=sw.filter(x=>S.w[x.w].pass).length, all=D.words.length, apass=D.words.filter(x=>S.w[x.w].pass).length;
+  const t=S.log[today()]||{n:0,ok:0};
+  const scopes=[['all','全部 '+all], ['weak','⭐ 常忘词 '+D.words.filter(x=>S.w[x.w].weak).length]].concat(D.buckets.map(b=>[b.id,b.label]));
+  let grid='';
+  D.buckets.forEach(b=>{
+    const ws=D.words.filter(x=>x.b===b.id && inScope(x)); if(!ws.length) return;
+    grid+=`<p class="bh">${esc(b.label)}</p><div class="wgrid">${ws.map(x=>{const s=S.w[x.w];return `<button class="wg ${s.pass?'pass':''} ${s.weak?'weak':''}" onclick="card('${x.w}')">${esc(x.w)}${s.weak?'<span class="d">⭐</span>':''}</button>`;}).join('')}</div>`;
+  });
+  app.innerHTML = header(D.sub, false) + `
+  <div class="stats">
+    <div class="stat"><b>${apass}/${all}</b><span>全部过关的词</span><div class="bar"><i style="width:${Math.round(apass/all*100)}%"></i></div></div>
+    <div class="stat"><b>${t.n}</b><span>今天做的题</span></div>
+    <div class="stat"><b>${t.n?Math.round(t.ok/t.n*100):0}%</b><span>今天正确率</span></div>
+  </div>
+  <div class="today"><div class="k">过关规则</div><h2 class="fun">一个词连续答对 3 次才算过关</h2>
+    <p>⭐ 常忘的词要连续答对 4 次。答错一次就从 0 开始。已经过关的词也会时不时再考，答错了就要重新过关。一直练，直到全部变绿！</p>
+    <p class="kk" style="color:#C9DCE8">Бір сөз 3 рет қатарынан дұрыс болса ғана өтеді. Барлығы жасыл болғанша жаттық!</p>
+    <div class="tasks"><button class="task" onclick="loop()"><span class="ck">▶</span><span class="tx"><b>🔁 开始一直练</b><small>这个范围还有 ${sw.length-np} 个词没过关</small></span><span class="ar">›</span></button>
+    <button class="task" onclick="readMode()"><span class="ck">🗣</span><span class="tx"><b>大声读（上课用）</b><small>看汉字大声读出来，老师点“读对了 / 读不出来”</small></span><span class="ar">›</span></button></div></div>
+  <p class="small" style="text-align:left;margin:0">练习范围：</p>
+  <div class="scope">${scopes.map(([k,n])=>`<button class="${S.scope===k?'on':''}" onclick="setScope('${k}')">${esc(n)}</button>`).join('')}</div>
+  <p class="small" style="text-align:left;margin:0">这个范围已过关 <b>${np}/${sw.length}</b>　·　绿色 = 过关　红框 = 常忘　点一个词可以看拼音和造词</p>
+  ${grid}
+  <button class="report" onclick="report()">📋 生成今日汇报，发给老师</button>
+  <p class="note">进度只保存在这台设备的浏览器里，请用同一台设备练习。${zhVoice?'':'这台设备没有中文语音，听力题会用拼音代替。'}</p>`;
+  window.scrollTo(0,0);
+}
+function setScope(k){ S.scope=k; save(); home(); }
+function dots(w){ const s=S.w[w]; return `<div class="dots">${Array.from({length:need(w)},(_,k)=>`<i class="${k<s.st||s.pass?'on':''}"></i>`).join('')}</div>`; }
+function zaoHTML(x){ return `<div class="zlist">${x.zao.map(([c,py])=>`<button class="zitem" onclick="speak('${esc(c)}')"><b>${esc(c)}</b><small>${esc(py)}</small></button>`).join('')}</div>`; }
+function card(w){
+  const x=W[w], s=S.w[w];
+  app.innerHTML = header(x.bl) + `<div class="panel"><div class="huge">${esc(w)}</div><div class="mid">${esc(x.py)}</div><p class="small">${esc(x.en)}<br>${esc(x.ru)}</p>
+  <button class="spk" onclick="speak('${w}')">🔊</button>${dots(w)}
+  <p class="small">${s.pass?'✅ 已过关':'还没过关'}　·　答对 ${s.ok} 次 · 答错 ${s.bad} 次</p>
+  <p class="small">造词（点一下听）：</p>${zaoHTML(x)}
+  <div class="row2"><button class="btn ${s.weak?'b-sky':'b-red'}" id="wk">${s.weak?'取消 ⭐ 常忘':'标成 ⭐ 常忘'}</button><button class="btn b-blue" onclick="home()">返回</button></div></div>`;
+  speak(w);
+  document.getElementById('wk').onclick=()=>{ s.weak=!s.weak; if(s.weak&&s.st>=need(w)) s.pass=false; save(); card(w); };
+}
+// 记分
+function record(w, right){
+  const s=S.w[w], l=lg(); l.n++; s.n++;
+  if(right){ l.ok++; s.ok++; s.st++; if(s.st>=need(w)) s.pass=true; }
+  else { s.bad++; s.st=0; s.pass=false; }
+  save();
+}
+// 出题
+function others(x, n, f, same){
+  let c=D.words.filter(y=>y.w!==x.w && f(y)!==f(x) && (!same||y.w.length===x.w.length));
+  const sb=c.filter(y=>y.b===x.b); if(sb.length>=n) c=sb;
+  return shuffle(c).slice(0,n).map(f);
+}
+function makeQ(x){
+  const types=['py','mean','pyw'].concat(x.zao.length?['zao']:[]).concat(x.s?['fill']:[]);
+  const s=S.w[x.w]; const k=types[(s.n + x.w.charCodeAt(0)) % types.length];
+  if(k==='py') return {k, x, ans:x.py, opts:shuffle([x.py].concat(others(x,3,y=>y.py,true)))};
+  if(k==='mean'){ const m=y=>y.en+' / '+y.ru; return {k, x, ans:m(x), opts:shuffle([m(x)].concat(others(x,3,m)))}; }
+  if(k==='pyw') return {k, x, ans:x.w, opts:shuffle([x.w].concat(others(x,3,y=>y.w,true)))};
+  const pool=shuffle(x.pool).slice(0,3);
+  if(k==='zao'){ const cs=x.zao.filter(([c])=>c.replace(x.w,'').replace(/[…，A-Z ]/g,'').length>0); const [c,py]=shuffle(cs.length?cs:x.zao)[0];
+    return {k, x, c, cpy:py, ans:x.w, opts:shuffle([x.w].concat(pool))}; }
+  return {k, x, ans:x.w, opts:shuffle([x.w].concat(pool))};
+}
+const TITLE={py:'看汉字，选拼音', mean:'看汉字，选意思', pyw:'听一听，选汉字', zao:'看拼音，空里是哪个词？', fill:'选词填空'};
+function loop(){
+  let active=[], lastW=null, count=0;
+  function pool(){ return shuffle(scopeWords().filter(x=>!S.w[x.w].pass)).sort((a,b)=>(S.w[b.w].weak-S.w[a.w].weak)); }
+  function fill(){ active=active.filter(w=>!S.w[w].pass); const p=pool().filter(x=>!active.includes(x.w)); while(active.length<6 && p.length) active.push(p.shift().w); }
+  function pick(){
+    count++;
+    const passed=scopeWords().filter(x=>S.w[x.w].pass);
+    if(count%8===0 && passed.length){ const r=shuffle(passed).find(x=>x.w!==lastW); if(r) return r; }
+    fill();
+    if(!active.length) return null;
+    const c=active.filter(w=>w!==lastW); const w=(c.length?shuffle(c):active)[0]; return W[w];
+  }
+  function next(){
+    const x=pick();
+    if(!x){ return done(); }
+    lastW=x.w;
+    const q=makeQ(x);
+    const sw=scopeWords(), np=sw.filter(y=>S.w[y.w].pass).length;
+    let body='';
+    if(q.k==='py'||q.k==='mean') body=`<div class="huge">${esc(x.w)}</div>`;
+    else if(q.k==='pyw') body = zhVoice ? `<button class="spk" id="sp">🔊</button><p class="small">听不清？再点一下</p>` : `<div class="mid" style="font-size:34px">${esc(x.py)}</div>`;
+    else if(q.k==='zao') body=`<div class="mid" style="color:var(--ink);font-size:34px">${esc(q.c).replace(esc(x.w),'<span class="zblank">（　　）</span>')}</div><p class="small" style="font-size:20px">${esc(q.cpy)}</p>`;
+    else body=`<div class="mid" style="color:var(--ink);line-height:1.6">${esc(x.s.replace('___','（　　）'))}</div>`;
+    const qt = q.k==='pyw' && !zhVoice ? '看拼音，选汉字' : TITLE[q.k];
+    app.innerHTML = header(`已过关 ${np}/${sw.length}`) + `<div class="panel"><div class="bar" style="margin:0 0 10px"><i style="width:${Math.round(np/sw.length*100)}%"></i></div>
+      <div class="prog">${esc(x.bl)}${S.w[x.w].pass?'　·　🔁 复查':''}${S.w[x.w].weak?'　·　⭐':''}</div><p class="small">${qt}</p>${body}${dots(x.w)}
+      <div class="opts">${q.opts.map((o,k)=>`<button class="opt ${q.k==='mean'?'sm':''}" data-k="${k}">${esc(o)}</button>`).join('')}</div><div class="fb" id="fb"></div><div id="more"></div></div>`;
+    const sp=document.getElementById('sp'); if(sp){ sp.onclick=()=>speak(x.w); setTimeout(()=>speak(x.w),300); }
+    app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+      if(app.querySelector('.opt.ok')) return;
+      const right=q.opts[+b.dataset.k]===q.ans; b.classList.add(right?'ok':'no');
+      app.querySelectorAll('.opt').forEach(y=>{ if(q.opts[+y.dataset.k]===q.ans) y.classList.add('ok'); });
+      const was=S.w[x.w].pass;
+      record(x.w, right);
+      const s=S.w[x.w];
+      const fb=document.getElementById('fb'); fb.className='fb '+(right?'ok':'no');
+      fb.textContent = right ? (s.pass&&!was ? `🎉 “${x.w}”过关了！` : '对了！') : `不对，正确答案：${q.ans}`;
+      if(right) dotsUpdate(); else dotsUpdate();
+      speak(q.k==='zao'?q.c:x.w);
+      const more=document.getElementById('more');
+      more.innerHTML = `<p class="small"><b>${esc(x.w)}</b>　${esc(x.py)}　·　${esc(x.en)} / ${esc(x.ru)}</p>` + (right?'':zaoHTML(x)) + `<div class="row2"><button class="btn b-blue" id="nx">下一题 ›</button><button class="btn b-sky" onclick="home()">休息一下</button></div>`;
+      document.getElementById('nx').onclick=next;
+      if(right) setTimeout(()=>{ const n=document.getElementById('nx'); if(n) n.click(); }, 1100);
+      function dotsUpdate(){ const d=app.querySelector('.dots'); if(d) d.outerHTML=dots(x.w); }
+    });
+  }
+  next();
+}
+function done(){
+  app.innerHTML = header('全部过关') + `<div class="panel win"><div class="big">🏆</div><div class="mid fun">这个范围的词全部过关了！</div>
+  <p class="small">明天再来复查一遍，答错的词会自动变回“没过关”。</p><div class="row2"><button class="btn b-gold" onclick="setScope('all')">练全部的词</button><button class="btn b-blue" onclick="home()">回首页</button></div></div>`;
+}
+// 大声读：上课用，老师判断
+function readMode(){
+  let q=shuffle(scopeWords().filter(x=>!S.w[x.w].pass)).sort((a,b)=>(S.w[b.w].weak-S.w[a.w].weak)).map(x=>x.w);
+  if(!q.length) q=shuffle(scopeWords().map(x=>x.w));
+  let good=0, bad=[];
+  function show(rev){
+    if(!q.length){ app.innerHTML=header('大声读')+`<div class="panel win"><div class="big">👏</div><div class="mid">读完了！读对 ${good} 个</div>
+      ${bad.length?`<p class="small">读不出来的词（已经标成 ⭐ 常忘）：</p><p class="mid">${bad.map(esc).join('　')}</p>`:''}<div class="row2"><button class="btn b-blue" onclick="home()">回首页</button></div></div>`; return; }
+    const w=q[0], x=W[w];
+    app.innerHTML = header(`大声读 · 还剩 ${q.length} 个`) + `<div class="panel"><p class="small">看汉字，大声读出来，再说意思</p><div class="huge">${esc(w)}</div>${dots(w)}
+      ${rev?`<div class="mid">${esc(x.py)}</div><p class="small">${esc(x.en)} / ${esc(x.ru)}</p>${zaoHTML(x)}`:''}
+      <div class="row2">${rev?'':'<button class="btn b-sky" id="rv">显示拼音</button>'}<button class="btn b-red" id="no">✗ 读不出来</button><button class="btn b-green" id="ok">✓ 读对了</button></div></div>`;
+    if(rev) speak(w);
+    const rv=document.getElementById('rv'); if(rv) rv.onclick=()=>show(true);
+    document.getElementById('ok').onclick=()=>{ record(w,true); good++; q.shift(); show(false); };
+    document.getElementById('no').onclick=()=>{ record(w,false); S.w[w].weak=true; save(); if(!bad.includes(w)) bad.push(w); const c=q.shift(); q.splice(Math.min(4,q.length),0,c); show(true); };
+  }
+  show(false);
+}
+function report(){
+  const t=S.log[today()]||{n:0,ok:0}, now=new Date();
+  const all=D.words.length, ap=D.words.filter(x=>S.w[x.w].pass).length;
+  const notyet=D.words.filter(x=>!S.w[x.w].pass).map(x=>x.w);
+  const hard=D.words.filter(x=>S.w[x.w].bad>0).sort((a,b)=>S.w[b.w].bad-S.w[a.w].bad).slice(0,15).map(x=>`${x.w}(${S.w[x.w].bad})`);
+  const txt=[`${now.getMonth()+1} 月 ${now.getDate()} 日 · ${D.title}`, `✅ 已过关：${ap}/${all}`, `📝 今天做了 ${t.n} 题，答对 ${t.ok} 题`,
+    hard.length?`❌ 最常错：${hard.join('、')}`:'', notyet.length?`⏳ 还没过关（${notyet.length}）：${notyet.slice(0,60).join(' ')}${notyet.length>60?' ……':''}`:'🏆 全部过关！'].filter(Boolean).join('\n');
+  app.innerHTML = header('今日汇报') + `<div class="panel"><p class="small">复制下面的文字，发给老师：</p><textarea id="ta">${esc(txt)}</textarea>
+  <div class="row2"><button class="btn b-gold" id="cp">复制</button><button class="btn b-blue" onclick="home()">返回</button></div><div class="fb" id="fb"></div></div>`;
+  document.getElementById('cp').onclick=()=>{ const ta=document.getElementById('ta'); ta.select(); try{ navigator.clipboard.writeText(ta.value); }catch(e){ document.execCommand('copy'); } document.getElementById('fb').className='fb ok'; document.getElementById('fb').textContent='已复制'; };
+}
+home();
+</script>
+</body>
+</html>

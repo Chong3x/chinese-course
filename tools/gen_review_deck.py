@@ -141,4 +141,5 @@ def write():
     open(os.path.join(root, 'deck.json'), 'w', encoding='utf-8').write(json.dumps(idx, ensure_ascii=False))
     print([s for s, _ in S])
 
-write()
+if __name__ == "__main__":
+    write()

@@ -11,7 +11,7 @@ ALL = {L['id']: L for L in [L1] + LESSONS}
 PDF_NAMES = {"L1": "第01课_介绍我的国家.pdf", "L2": "第02课_我怎么去学校.pdf", "L3": "第03课_我的爱好.pdf",
              "L4": "第04课_我的好朋友.pdf", "L5": "第05课_在饭馆.pdf",
              "L6": "第06课_我的学校.pdf", "L7": "第07课_我的家.pdf", "L8": "第08课_请问怎么走.pdf", "L9": "第09课_生日快乐.pdf", "L10": "第10课_天气和旅游.pdf"}
-EXTRAS = {"hsk2": [(6, "R1", "review-1.html", 40)]}
+EXTRAS = {"hsk2": [(6, "R1", "review-1.html", 40), (9, "RA", "review-all.html", 227)]}
 MOCKS = {"hsk2": [(4, "mock1", "mock-1.html", "hsk-mock-hsk2-mock1"), (9, "mock2", None, None)]}
 
 OFFICIAL = {}
@@ -119,7 +119,7 @@ def level_page(lv):
 <div class="acts"><a class="btn b-blue" href="{k:02d}.html" data-i="btnText">📖 学课文</a><a class="btn b-gold" href="{k:02d}-practice.html" data-i="btnPractice">🎯 练习</a></div></div>"""
         for after, rid, href, nw in EXTRAS.get(lv['id'], []):
             if after == k:
-                rows += f"""<div class="lrow" style="background:#E3F0F6"><div class="no" style="background:#17698F;color:#F7F5EE">🔁</div><div class="tt"><p class="n">{e(TITLES[rid]['zh'])}</p><div class="sub-tr" data-tr="title_{rid}" style="color:var(--soft);margin:0;font-size:14px"></div><p class="small">{tx('reviewDesc')}</p></div>
+                rows += f"""<div class="lrow" style="background:#E3F0F6"><div class="no" style="background:#17698F;color:#F7F5EE">🔁</div><div class="tt"><p class="n">{e(TITLES[rid]['zh'])}</p><div class="sub-tr" data-tr="title_{rid}" style="color:var(--soft);margin:0;font-size:14px"></div><p class="small">{tx('reviewDesc_' + rid if 'reviewDesc_' + rid in TX else 'reviewDesc')}</p></div>
 <span class="chip" data-prog="{rid}" data-n="{nw}">{e(TX['stTodo']['zh'])}</span>
 <div class="acts"><a class="btn b-gold" href="{href}" data-i="reviewGo">🔁 练习</a></div></div>"""
         for after, key, href, store in MOCKS.get(lv['id'], []):
@@ -213,6 +213,11 @@ def redirect(target):
     return f'<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="0; url={target}"><title>…</title></head><body><a href="{target}">{target}</a></body></html>'
 
 def main():
+    keep = {}
+    for lvid, ms in MOCKS.items():
+        for _, _, href, _ in ms:
+            if href and os.path.exists(os.path.join(OUT, lvid, href)):
+                keep[(lvid, href)] = open(os.path.join(OUT, lvid, href), encoding='utf-8').read()
     if os.path.exists(OUT): shutil.rmtree(OUT)
     for d in ('assets', 'pdf', 'start', 'lessons', 'practice'): os.makedirs(os.path.join(OUT, d))
     open(os.path.join(OUT, 'assets/style.css'), 'w', encoding='utf-8').write(CSS)
@@ -244,6 +249,8 @@ def main():
         nav = lesson_nav(lid, '')
         open(os.path.join(OUT, 'lessons', f'{lid}.html'), 'w').write(redirect('../' + nav['lesson']))
         open(os.path.join(OUT, 'practice', f'{lid}.html'), 'w').write(redirect('../' + nav['practice']))
+    for (lvid, href), h in keep.items():
+        open(os.path.join(OUT, lvid, href), 'w', encoding='utf-8').write(h)
     print('site ok')
 
 main()

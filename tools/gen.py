@@ -175,7 +175,14 @@ def build(L):
             '4 分钟。词的顺序已经打乱。玩法一：你指一个，她 3 秒内读出来，再点击显示答案。'
             '玩法二（听音找字）：你说一个词，她说出它在第几个。答错的词这一关最后再来一次。')))
     # 12 fill
-    bank = ''.join(f'<p class="chip">{esc(w)}</p>' for w in L['fill_bank'])
+    answers = [a for _, a in L['fill']]
+    rnd_f = random.Random(L['id'] + '-fill')
+    words_b = L['fill_bank'][:]
+    for _ in range(200):
+        rnd_f.shuffle(words_b)
+        if all(w != a for w, a in zip(words_b, answers)):
+            break
+    bank = ''.join(f'<p class="chip">{esc(w)}</p>' for w in words_b)
     rows = '\n'.join(f'<div class="row"><p class="n">{k+1}</p><p class="prompt">{esc(p.replace("___", "______"))}</p><p class="ans fragment">{esc(a)}</p></div>'
                      for k, (p, a) in enumerate(L['fill']))
     S.append(('fill', section('fill', '',

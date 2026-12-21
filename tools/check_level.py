@@ -6,7 +6,7 @@ C={r['character']:int(r['level']) for r in csv.DictReader(open(R+'syllabus2025_c
 WV={}
 for r in csv.DictReader(open(R+'syllabus2025_words.tsv'),delimiter='\t'):
     WV[r['word']]=min(WV.get(r['word'],99),int(r['level']))
-NAMES=['李丽','阿依达','小明','丽娜','王','李','阿拉木图','哈萨克斯坦','哈萨克','李丽','王大明']
+NAMES=['北京','李丽','阿依达','小明','丽娜','王','李','阿拉木图','哈萨克斯坦','哈萨克','李丽','王大明']
 MAXLEN=max(map(len,WV))
 def strings(L):
     out=[]

@@ -84,6 +84,10 @@ header.top .tr{font-size:14px;color:var(--soft)}
 textarea{width:100%;min-height:150px;font-size:16px;border-radius:12px;border:2px solid var(--line);padding:10px;font-family:inherit}
 .note{font-size:13px;color:var(--soft);margin-top:10px}
 @media (max-width:480px){.big{font-size:60px}.opt{font-size:21px}.grid{gap:10px}}
+.zlist{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0}
+.zitem{border:2px solid #CFE3EE;background:#F4FAFD;border-radius:14px;padding:8px 14px;display:flex;flex-direction:column;align-items:center;cursor:pointer;font:inherit}
+.zitem b{font-size:24px;color:var(--ink)}.zitem small{color:#5b7d93;font-size:14px}
+.zblank{color:#17698F;letter-spacing:2px}
 </style>
 </head>
 <body>
@@ -160,9 +164,9 @@ const app=document.getElementById('app');
 function header(title, sub, back=true, tr=''){
   return `<header class="top"><div><div class="t1">${esc(sub)}</div><h1 class="fun">${esc(title)}</h1>${tr?`<div class="tr">${esc(tr)}</div>`:''}</div><div class="hright">${back?`<button class="back" onclick="home()">${t('back')}</button>`:langSel()}</div></header>`;
 }
-const PLANS = {0:['p0',['cards']],1:['pX',['cards','listen']],2:['pX',['recog','read']],3:['pX',['write','hw']],4:['pX',['cards','recog']],5:['pX',['read','hw']],6:['p6',['quiz']]};
-const MODK = ['cards','listen','recog','read','write','hw','quiz'];
-const ICON = {cards:'🃏',listen:'👂',recog:'👀',read:'📖',write:'✍️',hw:'📝',quiz:'🏆'};
+const PLANS = {0:['p0',['cards']],1:['pX',['cards','zao']],2:['pX',['recog','read']],3:['pX',['write','hw']],4:['pX',['listen','zao']],5:['pX',['read','hw']],6:['p6',['quiz']]};
+const MODK = ['cards','listen','recog','zao','read','write','hw','quiz'];
+const ICON = {cards:'🃏',listen:'👂',recog:'👀',zao:'🧩',read:'📖',write:'✍️',hw:'📝',quiz:'🏆'};
 function mt(k){ return t('m_'+k); }
 function home(){
   const n=nMastered(), tot=L.words.length, p=Math.round(n/tot*100);
@@ -184,7 +188,7 @@ function home(){
   <p class="note">${t('note',{n:MASTER})}${canSpeak()?'':' '+t('noVoice')}</p>`;
   window.scrollTo(0,0);
 }
-function openMod(m){ ({cards,listen,recog,read,write,hw,quiz})[m](); }
+function openMod(m){ ({cards,listen,recog,zao,read,write,hw,quiz})[m](); }
 function finish(mod, score, starsGot){
   const lg=dayLog(); lg[mod]={score}; S.stars+=starsGot; touchDay(); save();
   app.innerHTML = header(mt(mod), L.sub) + `<div class="panel win"><div class="big">🎉</div><div class="mid fun">${t('finish')}</div>
@@ -267,6 +271,44 @@ function recog(){
   });
 }
 // 4 读一读
+// 造词：看拼音，选出空里的词；答完看这个词的全部造词
+const ZW = Object.fromEntries((L.zw||[]).map(x=>[x.w,x]));
+function zaoCard(w){
+  const z=ZW[w]; if(!z) return '';
+  return `<div class="zlist">${z.zao.map(([c,py])=>`<button class="zitem" onclick="speak('${c.replace(/[…A-Z ，]/g,'')}')"><b>${esc(c)}</b><small>${esc(py)}</small></button>`).join('')}</div>`;
+}
+function zao(){
+  if(!L.zw){ return home(); }
+  const items=[];
+  shuffle(L.zw).forEach(z=>{
+    const cands=z.zao.filter(([c])=>c.replace(z.w,'').replace(/[…，A-Z ]/g,'').length>0);
+    const [c,py]=(cands.length?shuffle(cands):z.zao)[0];
+    items.push({word:z.w, ans:z.w, c, py, opts:shuffle([z.w].concat(shuffle(z.pool).slice(0,3))), retry:true});
+  });
+  let i=0, good=0; const n0=items.length;
+  function next(){
+    if(i>=items.length){ return finish('zao', ['first',good,n0], good>=n0*0.9?3:good>=n0*0.6?2:1); }
+    const it=items[i];
+    const blank=esc(it.c).replace(esc(it.word),'<span class="zblank">（　　）</span>');
+    app.innerHTML = header(mt('zao'), L.sub) + `<div class="panel"><div class="prog">${it.again?t('retry')+'　·　':''}${t('qnum',{i:Math.min(i+1,n0),n:n0})}</div>
+      <p class="small">${t('zaoQ')}</p><div class="mid" style="color:var(--ink)">${blank}</div><p class="small" style="font-size:20px">${esc(it.py)}</p>
+      <div class="opts">${it.opts.map((o,k)=>`<button class="opt" data-k="${k}">${esc(o)}</button>`).join('')}</div><div class="fb" id="fb"></div><div id="zmore"></div></div>`;
+    app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+      if(app.querySelector('.opt.ok')) return;
+      const right=it.opts[+b.dataset.k]===it.ans; b.classList.add(right?'ok':'no');
+      app.querySelectorAll('.opt').forEach(x=>{ if(it.opts[+x.dataset.k]===it.ans) x.classList.add('ok'); });
+      mark(it.word, right);
+      const fb=document.getElementById('fb'); fb.className='fb '+(right?'ok':'no');
+      fb.textContent=(right?t('right'):t('wrong'))+'　'+it.c;
+      speak(it.c.replace(/[…A-Z ，]/g,''));
+      document.getElementById('zmore').innerHTML=`<p class="small">${t('zaoMore',{w:it.word})}</p>`+zaoCard(it.word)+`<div class="row2"><button class="btn b-blue" id="zn">${t('nextQ')}</button></div>`;
+      if(right && !it.again) good++;
+      if(!right && it.retry) items.push(Object.assign({},it,{retry:false,again:true,opts:shuffle(it.opts)}));
+      i++; document.getElementById('zn').onclick=next;
+    });
+  }
+  next();
+}
 function lineHTML(s){
   return esc(s).replace(/\{([^}]+)\}/g,(m,w)=>`<span class="nw" onclick="this.classList.toggle('show')">${w}<span class="py">${esc((W[w]||{}).py||'')}</span></span>`);
 }
@@ -332,15 +374,16 @@ function write(){
 // 6 练一练（作业）
 function hw(){
   const items=[];
-  L.fill.forEach(f=>items.push({t:'fill', q:f[0], ans:f[1], opts:shuffle(L.fill_bank.slice()).slice(0,6)}));
+  if(L.zw) shuffle(L.zw).forEach(z=>items.push({t:'fill', q:z.s, ans:z.w, opts:shuffle([z.w].concat(shuffle(z.pool).slice(0,3))), retry:true}));
+  else L.fill.forEach(f=>items.push({t:'fill', q:f[0], ans:f[1], opts:shuffle(L.fill_bank.slice()).slice(0,6)}));
   L.order.forEach(o=>items.push({t:'order', chips:shuffle(o[0]), ans:o[1]}));
   L.fix.forEach(x=>items.push({t:'fix', ans:x[1], opts:shuffle([x[0],x[1]])}));
   let i=0, good=0;
   function norm(s){ return s.replace(/[，。！？、“”：；\s,.!?]/g,''); }
   function next(){
-    if(i>=items.length){ return finish('hw', ['hw',good,items.length], good>=items.length*0.9?3:good>=items.length*0.6?2:1); }
+    if(i>=items.length){ const n0=items.filter(x=>!x.again).length; return finish('hw', ['hw',good,n0], good>=n0*0.9?3:good>=n0*0.6?2:1); }
     const it=items[i];
-    const head=`<div class="prog">${t('qnum',{i:i+1,n:items.length})}</div>`;
+    const head=`<div class="prog">${it.again?t('retry')+'　·　':''}${t('qnum',{i:i+1,n:items.length})}</div>`;
     if(it.t==='fill' || it.t==='fix'){
       const q = it.t==='fill' ? `<p class="small">${t('fillQ')}</p><div class="mid" style="color:var(--ink)">${esc(it.q.replace('___','（　　）'))}</div>`
                               : `<p class="small">${t('fixQ')}</p>`;
@@ -351,7 +394,9 @@ function hw(){
         app.querySelectorAll('.opt').forEach(x=>{ if(it.opts[+x.dataset.k]===it.ans) x.classList.add('ok'); });
         const fb=document.getElementById('fb'); fb.className='fb '+(right?'ok':'no');
         fb.textContent = right?t('right'):t('wrongAns')+(it.t==='fill'?it.q.replace('___',it.ans):it.ans);
-        if(right) good++; i++; setTimeout(next, right?700:2000);
+        if(right && !it.again) good++;
+        if(!right && it.retry) items.push(Object.assign({},it,{retry:false,again:true,opts:shuffle(it.opts)}));
+        i++; setTimeout(next, right?700:2000);
       });
     } else {
       let built=[];
@@ -376,7 +421,7 @@ function hw(){
 }
 // 7 周末小测
 function quiz(){
-  const ws=shuffle(L.words.map(x=>x[0])).slice(0,15);
+  const ws=shuffle(L.words.map(x=>x[0]));
   const voice=canSpeak();
   const items=ws.map((w,k)=>{
     const t=k%3;

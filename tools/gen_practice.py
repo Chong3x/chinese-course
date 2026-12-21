@@ -4,6 +4,7 @@ from content import LESSONS
 from content_l1 import L1
 from i18n import PRACTICE, LANGS, TITLES
 from site_map import lesson_nav
+from allwords import Z, pool, zao_py
 LESSONS = [L1] + LESSONS
 
 OUT = sys.argv[1]
@@ -26,6 +27,10 @@ def build(L):
         'tr': TITLES.get(L['id'], {}),
         'nav': lesson_nav(L['id'], L['title']),
     }
+    lw = [x[0] for x in L['words']]
+    if all(w in Z for w in lw):
+        fills = {a: q for q, a in L['fill']}
+        data['zw'] = [{'w': w, 'zao': [[c, zao_py(c)] for c in Z[w][0]], 's': Z[w][1] or fills[w], 'pool': pool(w, lw)} for w in lw]
     def js(o):  # safe for inline <script>
         return json.dumps(o, ensure_ascii=False).replace('</', '<\\/')
     audio_path = os.path.join(OUT, L['id'] + '_audio.json')

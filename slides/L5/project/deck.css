@@ -90,6 +90,8 @@ table.vocab { width: 100%; border-collapse: collapse; font-size: 30px; }
 .nwpy { font-size: 24px; font-weight: 400; color: #17698F; padding: 0 6px 0 2px; }
 
 /* 游戏与新课 */
+.zcard { gap: 4px; padding: 16px 10px; }
+.zcard .zz { font-size: 30px; font-weight: 700; color: #17698F; margin: 0; text-align: center; }
 .goal { font-size: 30px; font-weight: 700; color: #14304A; background: #F2C14E; border-radius: 16px; padding: 12px 28px; margin: 0; align-self: flex-start; }
 .wcard .mean { font-size: 26px; font-weight: 700; color: #17698F; margin: 0; text-align: center; }
 .row .tag2 { font-size: 26px; font-weight: 700; color: #F7F5EE; background: #9A3412; border-radius: 10px; padding: 4px 14px; margin: 0; }

@@ -1,6 +1,7 @@
 import json, os, random, re, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from content import LESSONS, DICT
+from allwords import Z, zao_py
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else ''  # e.g. /home/claude/lessons
 
@@ -26,6 +27,8 @@ def py_of(w):
 BASE_CSS = open('/home/claude/deck/project/deck.css', encoding='utf-8').read()
 EXTRA_CSS = """
 /* 游戏与新课 */
+.zcard { gap: 4px; padding: 16px 10px; }
+.zcard .zz { font-size: 30px; font-weight: 700; color: #17698F; margin: 0; text-align: center; }
 .goal { font-size: 30px; font-weight: 700; color: #14304A; background: #F2C14E; border-radius: 16px; padding: 12px 28px; margin: 0; align-self: flex-start; }
 .wcard .mean { font-size: 26px; font-weight: 700; color: #17698F; margin: 0; text-align: center; }
 .row .tag2 { font-size: 26px; font-weight: 700; color: #F7F5EE; background: #9A3412; border-radius: 10px; padding: 4px 14px; margin: 0; }
@@ -134,6 +137,18 @@ def build(L):
             f'<p class="eyebrow">生词 {i*10+1}–{i*10+len(chunk)}</p>\n<h2>生词（{"一二三四"[i]}）</h2>\n<div class="grid5">\n{cards}\n</div>',
             '5 分钟。每个词：你读两遍，她跟读两遍，再用这个词说一句话。'
             '读完这一页，用手遮住拼音（或者让她闭眼睛再睁开），指着汉字让她再读一遍。俄文释义请你课前核对。')))
+    # 5b 造词（每个生词）
+    if all(w in Z for w, *_ in L['words']):
+        for i in range(NS):
+            chunk = L['words'][i*10:(i+1)*10]
+            cards = '\n'.join(
+                f'<div class="vcard zcard"><p class="zh">{esc(w)}</p>' + ''.join(f'<p class="zz fragment">{esc(c)}</p>' for c in Z[w][0][:3]) + '</div>'
+                for w, *_ in chunk)
+            sid = f'zao{i+1}'
+            S.append((sid, section(sid, 'alt',
+                f'<p class="eyebrow">造词 {i*10+1}–{i*10+len(chunk)}</p>\n<h2>用这个词，还能说什么？</h2>\n<div class="grid5">\n{cards}\n</div>',
+                '5 分钟。指着一个词，先让她自己说出能想到的词语或搭配（说出一个就夸一下），再点击显示参考造词，让她读一遍。'
+                '参考：' + '；'.join(f"{w}：{'、'.join(Z[w][0])}" for w, *_ in chunk))))
     # 6-7 grammar
     for i, g in enumerate(L['gram']):
         exs = '\n'.join(f'<p class="ex">{render(e, True, words)}</p>' for e in g['ex'])
@@ -174,20 +189,32 @@ def build(L):
             f'<p class="goal">过关：{len(chunk)} 个词都在 3 秒内说对</p>',
             '4 分钟。词的顺序已经打乱。玩法一：你指一个，她 3 秒内读出来，再点击显示答案。'
             '玩法二（听音找字）：你说一个词，她说出它在第几个。答错的词这一关最后再来一次。')))
-    # 12 fill
-    answers = [a for _, a in L['fill']]
+    # 12 fill：每个生词一道题，每页最多 6 题，词库打乱且不和答案同位置
+    fills = {a: q for q, a in L['fill']}
+    if all(w in Z for w, *_ in L['words']):
+        items = [((Z[w][1] or fills[w]), w) for w, *_ in L['words']]
+    else:
+        items = list(L['fill'])
     rnd_f = random.Random(L['id'] + '-fill')
-    words_b = L['fill_bank'][:]
-    for _ in range(200):
-        rnd_f.shuffle(words_b)
-        if all(w != a for w, a in zip(words_b, answers)):
-            break
-    bank = ''.join(f'<p class="chip">{esc(w)}</p>' for w in words_b)
-    rows = '\n'.join(f'<div class="row"><p class="n">{k+1}</p><p class="prompt">{esc(p.replace("___", "______"))}</p><p class="ans fragment">{esc(a)}</p></div>'
-                     for k, (p, a) in enumerate(L['fill']))
-    S.append(('fill', section('fill', '',
-        f'<p class="eyebrow">游戏 2 · 选词填空</p>\n<div class="headrow"><h2>选词填空</h2><div class="chips">{bank}</div></div>\n<div class="rows tight">\n{rows}\n</div>',
-        '4 分钟。她说出答案后，把整句读一遍，再点击显示答案。整句读出来比只说一个词记得牢。')))
+    rnd_f.shuffle(items)
+    nf = (len(items) + 5) // 6
+    per = (len(items) + nf - 1) // nf
+    for j in range(nf):
+        part = items[j*per:(j+1)*per]
+        answers = [a for _, a in part]
+        words_b = answers[:]
+        for _ in range(500):
+            rnd_f.shuffle(words_b)
+            if all(w != a for w, a in zip(words_b, answers)):
+                break
+        bank = ''.join(f'<p class="chip">{esc(w)}</p>' for w in words_b)
+        rows = '\n'.join(f'<div class="row"><p class="n">{k+1}</p><p class="prompt">{esc(p.replace("___", "______"))}</p><p class="ans fragment">{esc(a)}</p></div>'
+                         for k, (p, a) in enumerate(part))
+        sid = 'fill' if nf == 1 else f'fill{j+1}'
+        tag = '' if nf == 1 else f'（{"一二三四五"[j]}）'
+        S.append((sid, section(sid, '',
+            f'<p class="eyebrow">游戏 2 · 选词填空{tag}</p>\n<div class="headrow"><h2>选词填空</h2><div class="chips">{bank}</div></div>\n<div class="rows tight">\n{rows}\n</div>',
+            '4 分钟。每个生词都有一道题。她说出答案后，把整句读一遍，再点击显示答案。整句读出来比只说一个词记得牢。')))
     # 13 order
     rows = '\n'.join(f'<div class="row"><p class="n">{k+1}</p><div class="chips">{"".join(f"<p class=\"chip\">{esc(c)}</p>" for c in chips)}</div><p class="ans fragment">{esc(a)}</p></div>'
                      for k, (chips, a) in enumerate(L['order']))
@@ -225,7 +252,7 @@ def write_deck(L):
            "format": {"v": 1, "shared": ["project/deck.css"]},
            "title": f"第 {L['num']} 课 · {L['title']}", "cover": "cover", "order": [s for s, _ in S],
            "sections": {"s1": {"description": "开场：热身、复习和默写", "start": "cover"},
-                        "s2": {"description": f"生词：{len(L['words'])} 个 HSK2 官方词", "start": "new1"},
+                        "s2": {"description": f"生词：{len(L['words'])} 个 HSK2 官方词 + 造词", "start": "new1"},
                         "s3": {"description": "语法：两个句型", "start": "gram1"},
                         "s4": {"description": "课文：拼音版和汉字版", "start": "text1"},
                         "s5": {"description": "练习游戏：认字、填空、排词、改错", "start": "rec1"},

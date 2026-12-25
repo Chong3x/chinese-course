@@ -137,7 +137,7 @@ def level_page(lv):
 <span class="chip" data-prog="L1" data-n="{len(L1x['words'])}">{e(TX['stTodo']['zh'])}</span>
 <div class="acts"><a class="btn b-blue" href="../start/index.html" data-i="btnText">📖 学课文</a><a class="btn b-gold" href="../start/practice.html" data-i="btnPractice">🎯 练习</a></div></div>""" + rows
     if n_open:
-        for k in range(n_open + 1, n_open + 3):
+        for k in range(n_open + 1, min(n_open + 3, lv['plan'] + 1)):
             rows += f'<div class="lrow soon"><div class="no">{k:02d}</div><div class="tt">{tx("soon","p","n")}</div><span class="chip soon" data-i="soon">即将推出</span></div>'
     else:
         rows = f'<div class="empty">{tx("noLessons","p")}</div>'

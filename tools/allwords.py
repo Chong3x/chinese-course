@@ -297,3 +297,8 @@ EXTRA_RU = {'但': 'но', '右': 'право', '名': 'имя; место (1-е
             '就': 'сразу, уже', '左': 'лево', '时': 'время, когда', '最': 'самый', '考': 'сдавать экзамен'}
 PYFIX.update({'电影院': 'diànyǐngyuàn', '星期一': 'xīngqīyī', '星期天': 'xīngqītiān', '好玩儿': 'hǎowánr', '玩儿': 'wánr',
               '李医生': 'Lǐ yīshēng', '……的时候': '……de shíhou', '没关系': 'méi guānxi'})
+
+# HSK 3
+from content_h3 import Z3, GROUPS3
+Z.update(Z3)
+GROUPS += GROUPS3

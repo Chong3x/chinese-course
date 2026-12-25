@@ -33,15 +33,16 @@ def build():
         f'<p class="eyebrow">总复习</p>\n<h1>全词过关</h1>\n<p class="lead">第 1–10 课全部 {N} 个词</p>\n'
         '<p class="hello">每个词都要认得、会读、会用！</p>',
         '开场 1 分钟。告诉她：今天不学新课，也不考试。我们把学过的词全部过一遍，读不出来的词一直练到会为止。')))
-    steps = [('①', '打开网页', '用她自己的电脑或手机打开练习网页，在 Meet 里共享屏幕。'),
-             ('②', '大声读', '先读常忘的 40 个词。读不出来，网页会自动记下来。'),
-             ('③', '10 个单字词', '学新版大纲里单独列出的 10 个字：但 右 名 啊 地 就 左 时 最 考。'),
-             ('④', '一直练', '每个词连续答对 3 次才过关，练到全部变绿。')]
+    steps = [('①', '大声读 · 15 分钟', '她用自己的设备打开练习网页，在 Meet 里共享屏幕，用“大声读”读常忘的 40 个词。'),
+             ('②', '单字词 · 10 分钟', '学新版大纲里单独列出的字：但 右 名 啊 地 就 左 时 考。'),
+             ('③', '网页怎么练 · 5 分钟', '讲清楚过关规则，让她当场练几题。以后每天在家练。'),
+             ('④', '新课 · 30 分钟', 'HSK 3 第 1 课《新年的打算》：生词、造词、课文。')]
     cards = '\n'.join(f'<div class="step"><p class="k">{a}</p><p class="t">{esc(b)}</p><p class="d">{esc(c)}</p></div>' for a, b, c in steps)
     S.append(('plan', section('plan', 'alt',
-        f'<p class="eyebrow">今天怎么上</p>\n<h2>今天做什么？</h2>\n<div class="steps4">\n{cards}\n</div>\n<p class="urlline">练习网页：{URL}</p>',
-        '2 分钟。时间参考：大声读 20 分钟，10 个单字词 10 分钟，一直练 25 分钟。'
-        '一定要让她在自己的设备上打开网页并共享屏幕：进度保存在她的浏览器里，回家可以接着练。')))
+        f'<p class="eyebrow">今天怎么上</p>\n<h2>先复习，再上新课</h2>\n<div class="steps4">\n{cards}\n</div>\n<p class="urlline">练习网页：{URL}</p>',
+        '1 分钟。前 30 分钟用这套课件复习，后 30 分钟换到《HSK 3 · 第 1 课 · 新年的打算》课件。'
+        '一定要让她在自己的设备上打开网页并共享屏幕：进度保存在她的浏览器里，回家可以接着练。'
+        '新课 30 分钟讲不完的部分（语法练习、游戏），放到下节课开头。')))
     boxes = [('过关规则', '一个词连续答对 3 次才过关。常忘的词要连续对 4 次。答错一次，从 0 开始。'),
              ('大声读', '看汉字大声读，再说意思。老师说对不对，她自己点“读对了”或“读不出来”。'),
              ('每天汇报', '每天练 15 分钟，最后点“生成今日汇报”，把文字发给老师。')]
@@ -79,10 +80,9 @@ def build():
                 f'<p class="eyebrow">闪电认字（备用）· {esc(b["label"])}</p>\n<h2>3 秒读出来</h2>\n<div class="grid5 dense">\n{grid(ws[i:i+10])}\n</div>',
                 '备用页：网页打不开，或者想全班一起快速过一遍的时候用。你指一个词，她 3 秒内读出来，再点击显示答案。')))
     S.append(('homework', section('homework', 'dark',
-        f'<p class="eyebrow">作业</p>\n<h1>每天 15 分钟</h1>\n<p class="lead">打开练习网页，点“开始一直练”，做完发汇报</p>\n'
-        f'<p class="hello">目标：下周一之前 {N}/{N} 全部过关！</p>',
-        '1 分钟。每天检查她发来的汇报：看“最常错”的词，下节课开头先问这些词。'
-        '下周一的课上，用网页的“大声读”把全部词再过一遍。')))
+        f'<p class="eyebrow">复习作业</p>\n<h1>每天 15 分钟</h1>\n<p class="lead">打开练习网页，点“开始一直练”，做完发汇报</p>\n'
+        f'<p class="hello">目标：一周内 {N}/{N} 全部过关！</p>',
+        '1 分钟。这一页可以在复习部分结束时讲，然后换到新课课件。每天检查她发来的汇报：看“最常错”的词，下节课开头先问这些词。')))
     return S
 
 def write():
@@ -98,7 +98,7 @@ def write():
            "title": "总复习 · 全词过关（第 1–10 课）", "cover": "cover", "order": ids,
            "sections": {"s1": {"description": "开场和方法", "start": "cover"},
                         "s2": {"description": "大声读：常忘的词", "start": "weak1"},
-                        "s3": {"description": "10 个单字词", "start": "b1"},
+                        "s3": {"description": "单字词", "start": "b1"},
                         "s4": {"description": "备用：每课闪电认字", "start": next(s for s in ids if s.startswith('fL'))},
                         "s5": {"description": "作业", "start": "homework"}},
            "faces": {"noto-sans-sc": {"family": "Noto Sans SC", "href": "https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700&display=swap"},

@@ -1,6 +1,8 @@
 import json, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from content import LESSONS
+from content_h3 import H3
+LESSONS = LESSONS + H3
 from content_l1 import L1
 from i18n import PRACTICE, LANGS, TITLES
 from site_map import lesson_nav
@@ -35,7 +37,7 @@ def build(L):
         return json.dumps(o, ensure_ascii=False).replace('</', '<\\/')
     audio_path = os.path.join(OUT, L['id'] + '_audio.json')
     audio = json.load(open(audio_path, encoding='utf-8')) if os.path.exists(audio_path) else {}
-    html = (TPL.replace('__TITLE__', f"第 {L['num']} 课 · {L['title']} · 课后练习")
+    html = (TPL.replace('__TITLE__', f"{L.get('label', '第 ' + str(L['num']) + ' 课')} · {L['title']} · 课后练习")
                .replace('__HANZI_WRITER__', HW.replace('</script', '<\\/script'))
                .replace('__DATA__', js(data)).replace('__I18N__', js(PRACTICE)).replace('__LANGS__', js(LANGS)).replace('__STROKES__', js(strokes)).replace('__AUDIO__', js(audio)))
     os.makedirs(OUT, exist_ok=True)

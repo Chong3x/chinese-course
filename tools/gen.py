@@ -1,6 +1,8 @@
 import json, os, random, re, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from content import LESSONS, DICT
+from content_h3 import H3
+LESSONS = LESSONS + H3
 from allwords import Z, zao_py
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else ''  # e.g. /home/claude/lessons
@@ -106,7 +108,7 @@ def build(L):
     S = []  # (id, html)
     # 1 cover
     S.append(('cover', section('cover', 'dark',
-        f'<p class="eyebrow">第 {n} 课</p>\n<h1>{esc(L["title"])}</h1>\n'
+        f'<p class="eyebrow">{L.get("label", f"第 {n} 课")}</p>\n<h1>{esc(L["title"])}</h1>\n'
         f'<p class="lead">话题：{esc(L["topic"])}</p>\n<p class="hello">今天学 {len(L['words'])} 个新词，认识它们的汉字！</p>',
         f'开场 1 分钟。本课 {len(L['words'])} 个生词全部来自 2025 年官方 HSK 考试大纲二级词表，话题“{L["topic"]}”。'
         '她的弱项是认汉字：今天每个环节都先看汉字、后看拼音，拼音一律点击才出现。')))
@@ -197,9 +199,12 @@ def build(L):
     rnd_f = random.Random(L['id'] + '-fill')
     rnd_f.shuffle(items)
     nf = (len(items) + 5) // 6
-    per = (len(items) + nf - 1) // nf
+    q_, r_ = divmod(len(items), nf)
+    cuts = [0]
     for j in range(nf):
-        part = items[j*per:(j+1)*per]
+        cuts.append(cuts[-1] + q_ + (1 if j < r_ else 0))
+    for j in range(nf):
+        part = items[cuts[j]:cuts[j+1]]
         answers = [a for _, a in part]
         words_b = answers[:]
         for _ in range(500):
@@ -249,7 +254,7 @@ def write_deck(L):
     open(os.path.join(root, 'deck.css'), 'w', encoding='utf-8').write(BASE_CSS + EXTRA_CSS)
     idx = {"v": 5, "createdOnFiles": {"v": 1, "at": "2026-11-15T15:00:00Z"}, "lists": "css",
            "format": {"v": 1, "shared": ["project/deck.css"]},
-           "title": f"第 {L['num']} 课 · {L['title']}", "cover": "cover", "order": [s for s, _ in S],
+           "title": f"{L.get('label', '第 ' + str(L['num']) + ' 课')} · {L['title']}", "cover": "cover", "order": [s for s, _ in S],
            "sections": {"s1": {"description": "开场：热身和复习", "start": "cover"},
                         "s2": {"description": f"生词：{len(L['words'])} 个 HSK2 官方词 + 造词", "start": "new1"},
                         "s3": {"description": "语法：两个句型", "start": "gram1"},

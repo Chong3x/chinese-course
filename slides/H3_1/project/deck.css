@@ -115,6 +115,7 @@ table.vocab { width: 100%; border-collapse: collapse; font-size: 30px; }
 .vcard .py { font-size: 28px; color: #17698F; font-weight: 700; margin: 0; }
 .vcard .en { font-size: 24px; color: #3D4F63; margin: 0; text-align: center; }
 .vcard .ru { font-size: 24px; color: #3D4F63; margin: 0; text-align: center; }
+.rule-ru { font-size: 26px; color: #3D4F63; margin: -12px 0 0; line-height: 1.4; max-width: 1500px; }
 .rule { font-size: 30px; font-weight: 700; color: #14304A; background: #F2C14E; border-radius: 16px; padding: 12px 28px; margin: 0; align-self: flex-start; }
 .exs { display: flex; flex-direction: column; gap: 12px; }
 .exs .ex { font-size: 40px; line-height: 1.5; margin: 0; padding-left: 28px; border-left: 8px solid #2FA4D8; }

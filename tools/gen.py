@@ -54,6 +54,7 @@ EXTRA_CSS = """
 .vcard .py { font-size: 28px; color: #17698F; font-weight: 700; margin: 0; }
 .vcard .en { font-size: 24px; color: #3D4F63; margin: 0; text-align: center; }
 .vcard .ru { font-size: 24px; color: #3D4F63; margin: 0; text-align: center; }
+.rule-ru { font-size: 26px; color: #3D4F63; margin: -12px 0 0; line-height: 1.4; max-width: 1500px; }
 .rule { font-size: 30px; font-weight: 700; color: #14304A; background: #F2C14E; border-radius: 16px; padding: 12px 28px; margin: 0; align-self: flex-start; }
 .exs { display: flex; flex-direction: column; gap: 12px; }
 .exs .ex { font-size: 40px; line-height: 1.5; margin: 0; padding-left: 28px; border-left: 8px solid #2FA4D8; }
@@ -200,6 +201,7 @@ def build(L):
         sid = f'gram{i+1}'
         S.append((sid, section(sid, 'alt',
             f'<p class="eyebrow">语法 {i+1}</p>\n<h2>{esc(g["title"])}</h2>\n<p class="rule">{esc(g["rule"])}</p>\n'
+            + (f'<p class="rule-ru">{esc(g["rule_ru"])}</p>\n' if g.get('rule_ru') else '') +
             f'<div class="exs">\n{exs}\n</div>\n<div class="rows">\n{rows}\n</div>',
             '6 分钟。先读例句，她跟读；再让她回答下面两个问题，答完点击显示参考答案。'
             '最后让她自己用这个句型说两句关于自己的话。')))
@@ -241,6 +243,9 @@ def build(L):
     rnd_f = random.Random(L['id'] + '-fill')
     rnd_f.shuffle(items)
     nf = (len(items) + 5) // 6
+    split = bool(L.get('fill_split')) and nf > 1
+    n_class = max(1, nf // 2)
+    HWF = []
     q_, r_ = divmod(len(items), nf)
     cuts = [0]
     for j in range(nf):
@@ -256,11 +261,19 @@ def build(L):
         bank = ''.join(f'<p class="chip">{esc(w)}</p>' for w in words_b)
         rows = '\n'.join(f'<div class="row"><p class="n">{k+1}</p><p class="prompt">{esc(p.replace("___", "______"))}</p><p class="ans fragment">{esc(a)}</p></div>'
                          for k, (p, a) in enumerate(part))
+        if split and j >= n_class:
+            h = j - n_class
+            sid = f'hwfill{h + 1}'
+            HWF.append((sid, section(sid, '',
+                f'<p class="eyebrow">作业 · 选词填空（{"一二三四五"[h]}）</p>\n<div class="headrow"><h2>回家做：选词填空</h2><div class="chips">{bank}</div></div>\n<div class="rows tight hwfill">\n{rows}\n</div>',
+                '作业页。她回家把答案写在本子上（写整句），下节课开头一起对答案：你点击显示答案，她自己改。')))
+            continue
         sid = 'fill' if nf == 1 else f'fill{j+1}'
         tag = '' if nf == 1 else f'（{"一二三四五"[j]}）'
         S.append((sid, section(sid, '',
             f'<p class="eyebrow">游戏 2 · 选词填空{tag}</p>\n<div class="headrow"><h2>选词填空</h2><div class="chips">{bank}</div></div>\n<div class="rows tight">\n{rows}\n</div>',
-            '4 分钟。每个生词都有一道题。她说出答案后，把整句读一遍，再点击显示答案。整句读出来比只说一个词记得牢。')))
+            '4 分钟。她说出答案后，把整句读一遍，再点击显示答案。整句读出来比只说一个词记得牢。'
+            + ('剩下的题在 PPT 最后，留作作业。' if split else '每个生词都有一道题。'))))
     # 13 order
     rows = '\n'.join(f'<div class="row"><p class="n">{k+1}</p><div class="chips">{"".join(f"<p class=\"chip\">{esc(c)}</p>" for c in chips)}</div><p class="ans fragment">{esc(a)}</p></div>'
                      for k, (chips, a) in enumerate(L['order']))
@@ -282,9 +295,10 @@ def build(L):
     tags = ['写一写', '读一读', '认一认']
     cards = '\n'.join(f'<div class="hwcard"><p class="tag">{t}</p><p class="body">{esc(b)}</p></div>' for t, b in zip(tags, L['hw']))
     S.append(('homework', section('homework', 'gold',
-        f'<p class="eyebrow">作业 · 三选一</p>\n<h2>今天的作业</h2>\n<div class="hw">\n{cards}\n</div>\n<p class="lead">{esc(re.sub(r'（[^）]*月[^）]*日[^）]*）', '', L["next"]))}</p>',
+        f'<p class="eyebrow">作业 · 三选一</p>\n<h2>今天的作业</h2>\n<div class="hw">\n{cards}\n</div>\n' + (f'<p class="lead"><b>必做：</b>PPT 最后 {len(HWF)} 页的选词填空（{sum(r.count(chr(34) + "row" + chr(34)) for _, r in HWF)} 题），写整句，下节课一起对答案。</p>\n' if HWF else '') + f'<p class="lead">{esc(re.sub(r'（[^）]*月[^）]*日[^）]*）', '', L["next"]))}</p>',
         '1 分钟。作业量要小。“认一认”最适合她：每天花 5 分钟看汉字说拼音，两周后认字会明显进步。'
         '下课前回到“复习”和“闪电认字”里答错的词，再问一遍。')))
+    S.extend(HWF)
     return S
 
 def write_deck(L):
@@ -298,11 +312,12 @@ def write_deck(L):
            "format": {"v": 1, "shared": ["project/deck.css"]},
            "title": f"{L.get('label', '第 ' + str(L['num']) + ' 课')} · {L['title']}", "cover": "cover", "order": [s for s, _ in S],
            "sections": {"s1": {"description": "开场：热身和复习", "start": "cover"},
-                        "s2": {"description": f"生词：{len(L['words'])} 个 HSK2 官方词 + 造词", "start": "new1"},
+                        "s2": {"description": f"生词：{len(L['words'])} 个 HSK{3 if L['id'].startswith('H3') else 2} 官方词 + 造词", "start": "new1"},
                         "s3": {"description": "语法：两个句型", "start": "gram1"},
                         "s4": {"description": "课文：拼音版和汉字版", "start": "text1"},
                         "s5": {"description": "练习游戏：认字、填空、排词、改错", "start": "rec1"},
-                        "s6": {"description": "说一说和作业", "start": "speak"}},
+                        "s6": {"description": "说一说和作业", "start": "speak"},
+                        **({"s7": {"description": "作业：选词填空（下节课对答案）", "start": "hwfill1"}} if any(sid == 'hwfill1' for sid, _ in S) else {})},
            "faces": {"noto-sans-sc": {"family": "Noto Sans SC", "href": "https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700&display=swap"},
                      "zcool-kuaile": {"family": "ZCOOL KuaiLe", "href": "https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap"}},
            "designSystems": []}

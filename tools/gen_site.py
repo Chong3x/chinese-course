@@ -21,7 +21,11 @@ for line in open('/home/claude/hsk30repo/corpus/syllabus2025/syllabus2025_words.
     p = line.rstrip('\n').split('\t')
     if len(p) > 1 and p[0] != 'word': OFFICIAL.setdefault(p[0], p[1])
 def coverage(lv):
-    return len({w for lid in lv['lessons'] for w, *_ in ALL[lid]['words'] if OFFICIAL.get(w) == str(lv['n'])})
+    ws = {w for lid in lv['lessons'] for w, *_ in ALL[lid]['words']}
+    if lv['id'] == 'hsk2':
+        from allwords import EXTRA
+        ws |= {w for w, *_ in ALL['L1']['words']} | {w for w, *_ in EXTRA['words']}  # 水平测试课和"全词过关"里补的单字词
+    return len({w for w in ws if OFFICIAL.get(w) == str(lv['n'])})
 
 def e(s): return html.escape(str(s), quote=True)
 def tx(key, tag='span', cls='', **v):

@@ -29,6 +29,18 @@ def py_of(w):
 BASE_CSS = open('/home/claude/deck/project/deck.css', encoding='utf-8').read()
 EXTRA_CSS = """
 /* 游戏与新课 */
+.cgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; align-items: start; }
+.ccard { background: #FDFCF8; border-radius: 22px; padding: 20px 24px 22px; display: flex; flex-direction: column; gap: 12px; }
+.ccard .cw { font-size: 44px; font-weight: 700; margin: 0; }
+.ccard .cm { font-size: 24px; color: #3D4F63; margin: -8px 0 2px; }
+.ccard .cw i { font-style: normal; font-size: 26px; color: #17698F; font-weight: 700; margin-left: 6px; }
+.crow { display: flex; flex-direction: row; gap: 14px; align-items: flex-start; border-top: 2px solid #E3EAEF; padding-top: 10px; }
+.crow .cc { font-size: 52px; font-weight: 700; color: #9A3412; margin: 0; width: 64px; text-align: center; line-height: 1.1; flex: none; }
+.crow .cl { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.crow .cz { font-size: 24px; margin: 0; line-height: 1.35; color: #3D4F63; }
+.crow .cz b { font-size: 30px; color: #14304A; }
+.crow .cz i { font-style: normal; color: #17698F; font-weight: 700; }
+.crow .cz.none { color: #6B7B8A; }
 .zcard { gap: 4px; padding: 16px 10px; }
 .zcard .zz { font-size: 30px; font-weight: 700; color: #17698F; margin: 0; text-align: center; }
 .goal { font-size: 30px; font-weight: 700; color: #14304A; background: #F2C14E; border-radius: 16px; padding: 12px 28px; margin: 0; align-self: flex-start; }
@@ -138,8 +150,38 @@ def build(L):
             f'<p class="eyebrow">生词 {i*10+1}–{i*10+len(chunk)}</p>\n<h2>生词（{"一二三四"[i]}）</h2>\n<div class="grid5">\n{cards}\n</div>',
             '5 分钟。每个词：你读两遍，她跟读两遍，再用这个词说一句话。'
             '读完这一页，用手遮住拼音（或者让她闭眼睛再睁开），指着汉字让她再读一遍。俄文释义请你课前核对。')))
+    # 5a 拆字造词（HSK 3 起）：每个字单独拆开，再组双字词
+    chai = None
+    try:
+        from content_h3 import CHAI, HINT
+        if all(w in CHAI for w, *_ in L['words']): chai = CHAI
+    except ImportError:
+        pass
+    if chai:
+        PER = 3
+        ws = L['words']
+        for i in range(0, len(ws), PER):
+            cards = []
+            for w, py, en, ru, *_ in ws[i:i+PER]:
+                rows = []
+                for c, items in chai[w].items():
+                    if items:
+                        lst = ''.join(f'<p class="cz"><b>{esc(x)}</b> <i>{esc(p_)}</i> <span>{esc(r)}</span></p>' for x, p_, r in items)
+                        rows.append(f'<div class="crow"><p class="cc">{esc(c)}</p><div class="cl fragment">{lst}</div></div>')
+                    else:
+                        h = HINT.get(c)
+                        tip = (f'<p class="cz none"><b>{esc(h[0])}</b> {esc(h[1])}</p><p class="cz none">{esc(h[2])}</p>' if h
+                               else f'<p class="cz none">这个字先记住“{esc(w)}”就行</p>')
+                        rows.append(f'<div class="crow"><p class="cc">{esc(c)}</p><div class="cl fragment">{tip}</div></div>')
+                cards.append(f'<div class="ccard"><p class="cw">{esc(w)} <i>{esc(py)}</i></p><p class="cm">{esc(ru)}</p>{"".join(rows)}</div>')
+            k = i // PER + 1
+            sid = f'chai{k}'
+            S.append((sid, section(sid, 'alt',
+                f'<p class="eyebrow">拆字造词 {i+1}–{min(i+PER, len(ws))}</p>\n<h2>这个字，还能用在哪儿？</h2>\n<div class="cgrid">\n' + '\n'.join(cards) + '\n</div>',
+                '每个词 2–3 分钟。指着一个字，先问她：“这个字你在哪个词里见过？”她说出一个就夸一下。'
+                '然后点击显示，一起读，说说意思。前面已经拆过的字不再重复。没有别的常用词的字，给的是偏旁小窍门。')))
     # 5b 造词（每个生词）
-    if all(w in Z for w, *_ in L['words']):
+    if not chai and all(w in Z for w, *_ in L['words']):
         for i in range(NS):
             chunk = L['words'][i*10:(i+1)*10]
             cards = '\n'.join(

@@ -29,6 +29,11 @@ def py_of(w):
 BASE_CSS = open('/home/claude/deck/project/deck.css', encoding='utf-8').read()
 EXTRA_CSS = """
 /* 游戏与新课 */
+.nzgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 18px; }
+.nzcard { background: #FDFCF8; border-radius: 20px; padding: 14px 8px 16px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.nzcard .zh { font-size: 96px; font-weight: 700; margin: 0; line-height: 1.15; color: #14304A; }
+.nzcard .py { font-size: 30px; color: #17698F; font-weight: 700; margin: 0; text-align: center; }
+.nzcard .ru { font-size: 24px; color: #3D4F63; margin: 0; text-align: center; line-height: 1.25; }
 .cgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; align-items: start; }
 .ccard { background: #FDFCF8; border-radius: 22px; padding: 20px 24px 22px; display: flex; flex-direction: column; gap: 12px; }
 .ccard .cw { font-size: 44px; font-weight: 700; margin: 0; }
@@ -141,6 +146,14 @@ def build(L):
     # 默写页已按老师要求去掉
     # 4-5 new words
     NS = (len(L['words']) + 9) // 10
+    # 本课新字（按字上课）
+    if L.get('newchars'):
+        nc = L['newchars']
+        cards = '\n'.join(f'<div class="nzcard"><p class="zh">{esc(c)}</p><div class="fragment"><p class="py">{esc(p_)}</p><p class="ru">{esc(r)}</p></div></div>' for c, p_, r in nc)
+        S.append(('chars', section('chars', 'dark',
+            f'<p class="eyebrow">本课新字 · {len(nc)} 个</p>\n<h2>今天要认的新字</h2>\n<div class="nzgrid">\n{cards}\n</div>',
+            '3 分钟。先一个一个指着字，问她认不认识、像什么；再点击显示拼音和意思。'
+            '这些是这一课所有词里真正新的字，别的字她在一、二级都学过。下面学生词时，每个词都由这些字组成。')))
     for i in range(NS):
         chunk = L['words'][i*10:(i+1)*10]
         cards = '\n'.join(
@@ -174,6 +187,9 @@ def build(L):
                         tip = (f'<p class="cz none"><b>{esc(h[0])}</b> {esc(h[1])}</p><p class="cz none">{esc(h[2])}</p>' if h
                                else f'<p class="cz none">这个字先记住“{esc(w)}”就行</p>')
                         rows.append(f'<div class="crow"><p class="cc">{esc(c)}</p><div class="cl fragment">{tip}</div></div>')
+                if not rows:
+                    prev = next((x for x, *_ in ws if x != w and w in x), '')
+                    rows.append(f'<div class="crow"><p class="cc">{esc(w)}</p><div class="cl"><p class="cz none">前面学过：{esc(prev)}{"的“" + esc(w) + "”" if prev else ""}，单独用也是一个词</p></div></div>')
                 cards.append(f'<div class="ccard"><p class="cw">{esc(w)} <i>{esc(py)}</i></p><p class="cm">{esc(ru)}</p>{"".join(rows)}</div>')
             k = i // PER + 1
             sid = f'chai{k}'

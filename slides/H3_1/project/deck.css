@@ -90,6 +90,11 @@ table.vocab { width: 100%; border-collapse: collapse; font-size: 30px; }
 .nwpy { font-size: 24px; font-weight: 400; color: #17698F; padding: 0 6px 0 2px; }
 
 /* 游戏与新课 */
+.nzgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 18px; }
+.nzcard { background: #FDFCF8; border-radius: 20px; padding: 14px 8px 16px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.nzcard .zh { font-size: 96px; font-weight: 700; margin: 0; line-height: 1.15; color: #14304A; }
+.nzcard .py { font-size: 30px; color: #17698F; font-weight: 700; margin: 0; text-align: center; }
+.nzcard .ru { font-size: 24px; color: #3D4F63; margin: 0; text-align: center; line-height: 1.25; }
 .cgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; align-items: start; }
 .ccard { background: #FDFCF8; border-radius: 22px; padding: 20px 24px 22px; display: flex; flex-direction: column; gap: 12px; }
 .ccard .cw { font-size: 44px; font-weight: 700; margin: 0; }
